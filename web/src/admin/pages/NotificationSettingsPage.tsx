@@ -142,6 +142,7 @@ function SettingsForm({ settings }: { settings: NotificationSettingsAndKinds }) 
         <label className="field">
           <span>Tekst dobrodošlice</span>
           <textarea
+            spellCheck={false}
             rows={4}
             maxLength={1000}
             value={welcome}
@@ -151,6 +152,7 @@ function SettingsForm({ settings }: { settings: NotificationSettingsAndKinds }) 
         <label className="field">
           <span>Kontakt podaci škole</span>
           <textarea
+            spellCheck={false}
             rows={3}
             maxLength={500}
             value={contact}

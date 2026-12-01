@@ -55,6 +55,7 @@ function NoteEditor({
       <label className="field">
         <span>Napomena za {name}</span>
         <textarea
+          spellCheck={false}
           value={text}
           maxLength={2000}
           rows={2}

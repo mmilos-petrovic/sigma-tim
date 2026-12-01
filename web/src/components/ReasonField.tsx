@@ -15,6 +15,7 @@ export function ReasonField({
       <label className="field">
         <span>Razlog (nije obavezan)</span>
         <textarea
+          spellCheck={false}
           value={value}
           rows={2}
           maxLength={MAX_REASON}

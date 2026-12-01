@@ -8,7 +8,12 @@ import { signInAs, signOut } from './helpers.ts'
 
 const invitation = (page: Page) => page.getByRole('dialog', { name: 'Uključite obaveštenja' })
 const banner = (page: Page) => page.getByRole('complementary', { name: 'Obaveštenja' })
-const bell = (page: Page) => page.getByRole('button', { name: 'Obaveštenja', exact: true })
+// a student and a parent have the settings of the notices in the menu of the header
+const menu = (page: Page) => page.getByRole('button', { name: 'Meni' })
+const openBell = async (page: Page) => {
+  await menu(page).click()
+  await page.getByRole('button', { name: 'Uključi / isključi obaveštenja' }).click()
+}
 
 const devices = (email: string) =>
   Number(
@@ -32,12 +37,12 @@ test.describe('notification prompts', () => {
 
     // the choice is remembered on this device: neither comes back
     await page.reload()
-    await expect(bell(page)).toBeVisible()
+    await expect(menu(page)).toBeVisible()
     await expect(invitation(page)).toHaveCount(0)
     await expect(banner(page)).toHaveCount(0)
 
     // the settings stay reachable
-    await bell(page).click()
+    await openBell(page)
     const settings = page.getByRole('dialog', { name: 'Obaveštenja' })
     await expect(settings).toContainText('Obaveštenja su isključena na ovom uređaju.')
     await expect(settings.getByRole('button', { name: 'Uključi obaveštenja' })).toBeVisible()
@@ -56,9 +61,9 @@ test.describe('notification prompts', () => {
       Object.defineProperty(Notification, 'permission', { get: () => 'denied' })
     })
     await signInAs(page, 'Roditelj')
-    await expect(bell(page)).toBeVisible()
+    await expect(menu(page)).toBeVisible()
     await expect(invitation(page)).toHaveCount(0)
-    await bell(page).click()
+    await openBell(page)
     await expect(page.getByRole('dialog', { name: 'Obaveštenja' })).toContainText(
       'blokirana u pregledaču',
     )
@@ -118,7 +123,7 @@ test.describe('a real subscription', () => {
     test.skip(!subscribed, 'the browser could not reach its push service from here')
 
     await expect(invitation(page)).toHaveCount(0)
-    await bell(page).click()
+    await openBell(page)
     await expect(page.getByRole('dialog', { name: 'Obaveštenja' })).toContainText(
       'Obaveštenja su uključena na ovom uređaju.',
     )
@@ -136,7 +141,7 @@ test.describe('a real subscription', () => {
     await expect.poll(() => devices(email), { timeout: 20_000 }).toBe(1)
 
     // switching it off here is remembered: the next sign-in leaves it off
-    await bell(page).click()
+    await openBell(page)
     await page
       .getByRole('dialog', { name: 'Obaveštenja' })
       .getByRole('button', { name: 'Isključi obaveštenja' })
@@ -151,7 +156,7 @@ test.describe('a real subscription', () => {
       .click()
     await signOut(page)
     await signInAs(page, 'Roditelj')
-    await expect(bell(page)).toBeVisible()
+    await expect(menu(page)).toBeVisible()
     await page.waitForTimeout(1500)
     expect(devices(email)).toBe(0)
 

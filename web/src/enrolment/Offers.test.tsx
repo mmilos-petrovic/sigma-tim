@@ -12,6 +12,7 @@ import {
   type FakeEnrolmentState,
 } from '../test/fakeEnrolmentApi'
 import { makeRoles, personas } from '../test/fixtures'
+import { openMenu } from '../test/menu'
 import { page as studentPage, renderStudent } from '../test/renderStudent'
 import { renderPublic, stranger } from '../test/renderPublic'
 
@@ -328,40 +329,34 @@ describe('another child', () => {
 })
 
 describe('inside the app', () => {
-  it('a parent reaches the sign-ups from the header, and can ask for lessons for another child', async () => {
+  it('a parent reaches the sign-ups from the menu of the header, and can ask for lessons for another child', async () => {
     const enrolmentApi = createFakeEnrolmentApi()
     renderStudent('/roditelj', { enrolmentApi })
     await studentPage('Časovi dece')
     // not a tab of the lessons
     expect(
       within(await screen.findByRole('navigation', { name: 'Prikaz' })).queryByRole('link', {
-        name: 'Prijava za časove',
+        name: /Prijava/,
       }),
     ).not.toBeInTheDocument()
-    await userEvent.click(
-      await within(screen.getByRole('banner')).findByRole('link', { name: 'Prijava za časove' }),
-    )
+    await userEvent.click((await openMenu()).getByRole('link', { name: 'Nova prijava za čas' }))
     expect(await studentPage('Moje prijave')).toBeInTheDocument()
     expect(await screen.findByText('Nemate otvorenih prijava za časove.')).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: 'Nova prijava' })).toBeInTheDocument()
     // the page of the requests has no tabs, and a way back
     expect(screen.queryByRole('navigation', { name: 'Prikaz' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Časovi dece/ })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: /Časovi dece/ }),
+    ).toBeInTheDocument()
   })
 
-  it('a student has the button in the header, with how many requests can choose now', async () => {
+  it('a student has the item in the menu, with how many requests can choose now', async () => {
     renderStudent('/ucenik')
     await studentPage('Moji časovi')
-    const button = await within(screen.getByRole('banner')).findByRole('link', {
-      name: 'Prijava za časove',
-    })
+    const item = (await openMenu()).getByRole('link', { name: 'Nova prijava za čas' })
     // nothing to choose from: no count
-    expect(button).toHaveTextContent(/^$/)
-    expect(
-      within(await screen.findByRole('navigation', { name: 'Prikaz' })).queryByRole('link', {
-        name: /Prijava za časove/,
-      }),
-    ).not.toBeInTheDocument()
+    expect(item).toHaveTextContent(/^Nova prijava za čas$/)
+    expect(screen.getByRole('button', { name: 'Meni' }).querySelector('.menu__dot')).toBeNull()
   })
 
   it('a student who waits for a teacher chooses among the offers', async () => {
@@ -371,11 +366,10 @@ describe('inside the app', () => {
     })
     renderStudent('/ucenik', { enrolmentApi, roles: personas.student })
     await studentPage('Moji časovi')
-    const button = await within(screen.getByRole('banner')).findByRole('link', {
-      name: /^Prijava za časove/,
-    })
+    const button = (await openMenu()).getByRole('link', { name: /^Nova prijava za čas/ })
     // one request can be chosen from now
     expect(button).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'Meni' }).querySelector('.menu__dot')).not.toBeNull()
     await userEvent.click(button)
     expect(await screen.findByRole('list', { name: 'Ponude nastavnika' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Prihvati ponudu: Ana Anić' })).toBeInTheDocument()

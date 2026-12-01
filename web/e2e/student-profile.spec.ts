@@ -69,6 +69,7 @@ test.describe('the profile of a student, on a phone', () => {
     ).toBe('1')
 
     // 3. the gear leads to the profile, where everything can be changed
+    await page.getByRole('button', { name: 'Meni' }).click()
     await page.getByRole('link', { name: 'Podešavanja' }).click()
     await expect(page.getByRole('heading', { name: 'Podešavanja', level: 1 })).toBeVisible()
     await expect(page.getByLabel('Telefon (nije obavezno)')).toHaveValue('064 5556 66')
@@ -84,7 +85,8 @@ test.describe('the profile of a student, on a phone', () => {
 
     // 4. another subject: the button in the header leads to the requests, only the subject is asked, and the profile is reused
     await page.goto('/ucenik')
-    await page.getByRole('banner').getByRole('link', { name: 'Prijava za časove' }).click()
+    await page.getByRole('button', { name: 'Meni' }).click()
+    await page.getByRole('link', { name: 'Nova prijava za čas' }).click()
     await expect(page.getByRole('heading', { name: 'Moje prijave', level: 1 })).toBeVisible()
     const another = page.getByRole('region', { name: 'Nova prijava' })
     await another.getByLabel('Predmet').selectOption({ label: 'Hemija' })

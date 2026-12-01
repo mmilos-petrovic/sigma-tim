@@ -26,6 +26,9 @@ export async function signInAs(page: Page, label: string) {
 }
 
 export async function signOut(page: Page) {
+  // a student and a parent have it in the menu of the header, the others in the header itself
+  const menu = page.getByRole('button', { name: 'Meni' })
+  if (await menu.isVisible()) await menu.click()
   await page.getByRole('button', { name: 'Odjavi se' }).click()
   // signing out leads to the front page
   await expect(page.getByRole('heading', { name: 'Sigma tim Kruševac', level: 1 })).toBeVisible()

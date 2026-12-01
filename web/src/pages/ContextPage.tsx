@@ -7,7 +7,7 @@ import { writeLastContext } from '../auth/lastContext'
 import { type Context } from '../auth/roles'
 import { AppShell } from '../components/AppShell'
 import { useMember } from '../components/guards'
-import { RequestsLink } from '../student/components/RequestsLink'
+import { useMyEnrolmentRequests } from '../enrolment/queries'
 import { ProfilePage } from '../student/pages/ProfilePage'
 import { StudentRoutes } from '../student/StudentRoutes'
 import { useTeacherNav } from '../teacher/nav'
@@ -18,6 +18,9 @@ export function ContextPage({ context }: { context: Context }) {
   const { roles, contexts } = useMember()
   const held = contexts.includes(context)
   const teacherNav = useTeacherNav(held && context === 'teacher')
+  // a student and a parent ask for lessons from the menu of the header, which says how many requests have an offer to accept
+  const asks = (context === 'student' || context === 'parent') && roles.profileConfirmed
+  const requests = useMyEnrolmentRequests(held && asks)
 
   useEffect(() => {
     // Remembered so that the next sign-in returns to where the person last worked.
@@ -33,11 +36,14 @@ export function ContextPage({ context }: { context: Context }) {
       contexts={contexts}
       roles={roles}
       nav={context === 'admin' ? ADMIN_NAV : context === 'teacher' ? teacherNav : undefined}
-      // asking for lessons: a student's and a parent's own button, once the profile is confirmed
-      actions={
-        (context === 'student' || context === 'parent') && roles.profileConfirmed ? (
-          <RequestsLink context={context} />
-        ) : undefined
+      requests={
+        asks
+          ? {
+              offers: (requests.data ?? []).filter(
+                (request) => request.status === 'open' && request.offersCount > 0,
+              ).length,
+            }
+          : undefined
       }
     >
       {context === 'admin' ? (

@@ -170,6 +170,7 @@ export function ProfileEditor({
           <label className="field">
             <span>Kako ide u školi i šta treba da se savlada (nije obavezno)</span>
             <textarea
+              spellCheck={false}
               value={person.situation}
               maxLength={PROFILE_LIMITS.situation}
               rows={4}

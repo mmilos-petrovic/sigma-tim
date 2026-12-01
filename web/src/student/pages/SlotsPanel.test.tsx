@@ -77,7 +77,9 @@ describe('the free slots', () => {
   it('tell a student with no free slots to call the teacher, with the number to tap', async () => {
     renderStudent(SLOTS, { api: createFakeStudentApi({ slots: [] }) })
     const text = await screen.findByText(/kako bi zakazali čas/)
-    expect(text).toHaveTextContent('Pozvati nastavnika na broj064 1110 000 kako bi zakazali čas.')
+    expect(text).toHaveTextContent(
+      'Nastavnik nije kreirao slobodne termine. Pozovite ga na broj064 1110 000 kako bi zakazali čas.',
+    )
     expectNumberOnItsOwnLine(text)
     expect(within(text).getByRole('link', { name: '064 1110 000' })).toHaveAttribute(
       'href',
@@ -105,7 +107,11 @@ describe('the free slots', () => {
     empty.slots = []
     empty.phones = {}
     renderStudent(SLOTS, { api: createFakeStudentApi(empty) })
-    expect(await screen.findByText('Pozvati nastavnika kako bi zakazali čas.')).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        'Nastavnik nije kreirao slobodne termine. Pozovite ga kako bi zakazali čas.',
+      ),
+    ).toBeInTheDocument()
 
     cleanup()
     const some = seedStudent()
@@ -122,7 +128,7 @@ describe('the free slots', () => {
     await waitFor(() => expect(api.calls.teacherPhone).toHaveBeenCalled())
     expect(screen.queryByText(/kako bi zakazali čas/)).not.toBeInTheDocument()
     release()
-    expect(await screen.findByText(/Pozvati nastavnika na broj/)).toBeInTheDocument()
+    expect(await screen.findByText(/Pozovite ga na broj/)).toBeInTheDocument()
   })
 
   it('show no sentence while the number is still being fetched, so it does not jump', async () => {

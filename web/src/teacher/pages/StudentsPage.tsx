@@ -173,6 +173,7 @@ function AddStudentDialog({ students, onClose, onDone }: DialogProps & { student
           <label className="field">
             <span>Školska situacija (nije obavezno)</span>
             <textarea
+              spellCheck={false}
               value={situation}
               maxLength={1000}
               rows={3}

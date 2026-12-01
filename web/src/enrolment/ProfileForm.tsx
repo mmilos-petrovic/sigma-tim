@@ -107,6 +107,7 @@ export function ProfileForm({
       <label className="field">
         <span>Kako ide u školi i šta želiš da savladaš (nije obavezno)</span>
         <textarea
+          spellCheck={false}
           value={situation}
           maxLength={PROFILE_LIMITS.situation}
           rows={4}

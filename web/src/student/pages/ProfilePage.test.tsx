@@ -5,6 +5,7 @@ import { AdminError } from '../../admin/adminApi'
 import { createFakeEnrolmentApi, makeCompleted } from '../../test/fakeEnrolmentApi'
 import { createFakeStudentApi, seedStudent } from '../../test/fakeStudentApi'
 import { makeRoles, personas } from '../../test/fixtures'
+import { openMenu } from '../../test/menu'
 import { page, renderStudent } from '../../test/renderStudent'
 import type { MyProfile, ProfilePerson } from '../studentApi'
 
@@ -155,12 +156,12 @@ describe('the profile that comes first', () => {
 
   it('keeps the header: the name, the way to change the profile and to sign out', async () => {
     renderStudent('/ucenik', { roles: unconfirmedStudent, api: apiWith(addedByTeacher()) })
-    const header = within(await screen.findByRole('banner'))
-    expect(header.getByRole('link', { name: 'Podešavanja' })).toHaveAttribute(
+    const menu = await openMenu()
+    expect(menu.getByRole('link', { name: 'Podešavanja' })).toHaveAttribute(
       'href',
       '/ucenik/podesavanja',
     )
-    expect(header.getByRole('button', { name: 'Odjavi se' })).toBeInTheDocument()
+    expect(menu.getByRole('button', { name: 'Odjavi se' })).toBeInTheDocument()
   })
 })
 
@@ -226,9 +227,11 @@ describe('the profile afterwards', () => {
   it('is reached with the gear in the header, and has everything the person entered', async () => {
     renderStudent('/ucenik', { api: apiWith(confirmedStudent()) })
     await page('Moji časovi')
-    await userEvent.click(await screen.findByRole('link', { name: 'Podešavanja' }))
+    await userEvent.click((await openMenu()).getByRole('link', { name: 'Podešavanja' }))
     await page('Podešavanja')
-    expect(screen.getByRole('link', { name: /Moji časovi/ })).toHaveAttribute('href', '/ucenik')
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: /Moji časovi/ }),
+    ).toHaveAttribute('href', '/ucenik')
     const form = within(await screen.findByRole('form', { name: 'Profil' }))
     expect(form.getByLabelText('Telefon (nije obavezno)')).toHaveValue('064 1234 567')
     expect(form.getByLabelText('Deo grada (nije obavezno)')).toHaveValue('Zemun')

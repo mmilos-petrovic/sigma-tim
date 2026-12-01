@@ -33,7 +33,7 @@ function CallTeacher({ phone, more }: { phone: string | null | undefined; more: 
       {more ? (
         <>Za dodatne termine pozvati nastavnika{number}</>
       ) : (
-        <>Pozvati nastavnika{number} kako bi zakazali čas.</>
+        <>Nastavnik nije kreirao slobodne termine. Pozovite ga{number} kako bi zakazali čas.</>
       )}
       {more && !phone && '.'}
     </p>
