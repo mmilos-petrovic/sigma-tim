@@ -24,12 +24,15 @@ describe('the Serbian calendar texts', () => {
 
   it('has hints for the buttons of a view that is not one unit, like the four days of a phone', () => {
     const { prevHint, nextHint } = srLatn as unknown as {
-      prevHint: (unit?: string) => string
-      nextHint: (unit?: string) => string
+      prevHint: (unitText?: string, unit?: string) => string
+      nextHint: (unitText?: string, unit?: string) => string
     }
     expect(prevHint(undefined)).toBe('Prethodni dani')
     expect(nextHint('')).toBe('Sledeći dani')
     expect(prevHint('Nedelja')).toBe('Prethodna nedelja')
+    // the view of one day, which the phone can switch to
+    expect(prevHint('Dan', 'day')).toBe('Prethodni dan')
+    expect(nextHint('Dan', 'day')).toBe('Sledeći dan')
   })
 
   it('is Latin script only: no Cyrillic, including the look-alike "е" of the stock locale', () => {
