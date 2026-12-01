@@ -40,9 +40,15 @@ describe('the teacher’s list of lessons', () => {
     const links = within(nav)
       .getAllByRole('link')
       .map((link) => link.textContent)
-    // the students come first, then the ones who look for a teacher, then the lessons
-    expect(links.indexOf('Neraspoređeni učenici')).toBe(links.indexOf('Učenici') + 1)
-    expect(links.indexOf('Časovi')).toBe(links.indexOf('Neraspoređeni učenici') + 1)
+    // the whole menu, in this order: the lessons come after the students, and the ones who look for a teacher after them
+    expect(links).toEqual([
+      'Raspored',
+      'Učenici',
+      'Časovi',
+      'Neraspoređeni',
+      'Moj CV',
+      'Podešavanja',
+    ])
     expect(within(nav).getByRole('link', { name: 'Časovi' })).toHaveAttribute(
       'href',
       '/moj-raspored/casovi',
