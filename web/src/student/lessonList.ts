@@ -76,10 +76,6 @@ export function groupSlotsByDay(slots: readonly OpenSlot[]): SlotDay[] {
   return days
 }
 
-/** A map search for an address, for a phone to open in its map app. */
-export const mapsUrl = (address: string): string =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
-
 /** How a record is named in the choice: a parent chooses a child, a student with two teachers chooses a teacher. */
 export function recordLabel(context: StudentContext, record: StudentRecord): string {
   if (context === 'parent') return record.name

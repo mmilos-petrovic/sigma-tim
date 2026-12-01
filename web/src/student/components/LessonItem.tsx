@@ -1,18 +1,15 @@
 import { useId } from 'react'
 import { formatDay, formatRange } from '../../teacher/format'
-import { canCancel, isPast, mapsUrl, showsPaid, statusChip } from '../lessonList'
-import { useTeacherPhone } from '../queries'
+import { canCancel, isPast, showsPaid, statusChip } from '../lessonList'
 import type { MyLesson } from '../studentApi'
-import { PhoneLink } from '../../components/PhoneLink'
 import { cancelLabel } from './labels'
 
 const where = (lesson: MyLesson) =>
   [lesson.location, lesson.room].filter((part): part is string => Boolean(part)).join(', ')
 
 /**
- * One lesson as an accordion row. Closed: date, time, subject and place. Open: for a lesson to come, the teacher with
- * a number to call, the address on a map, and the teacher's note; for a lesson that is over, only the note (and a
- * lesson without one does not open).
+ * One lesson as an accordion row. Closed: date, time, subject and place. Open: the teacher's note and, for a lesson to
+ * come, the button to cancel it. A lesson that is over with no note does not open.
  */
 export function LessonItem({
   lesson,
@@ -35,7 +32,6 @@ export function LessonItem({
   // A lesson that is over has only the teacher's note left to tell; without one there is nothing to open.
   const over = isPast(lesson, now)
   const expandable = !over || lesson.note !== null
-  const phone = useTeacherPhone(open && !over ? lesson.teacherId : null)
 
   const head = (
     <>
@@ -78,32 +74,6 @@ export function LessonItem({
 
       {expandable && open && (
         <div className="lesson__body" id={bodyId} role="region" aria-label="Podaci o času">
-          {!over && (
-            <dl>
-              <div>
-                <dt>Nastavnik</dt>
-                <dd>{lesson.teacherName ?? 'Nastavnik nije poznat'}</dd>
-              </div>
-              {phone.data && (
-                <div>
-                  <dt>Telefon</dt>
-                  <dd>
-                    <PhoneLink phone={phone.data} />
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt>Mesto</dt>
-                <dd>
-                  <a href={mapsUrl(lesson.address)} target="_blank" rel="noopener noreferrer">
-                    {lesson.address}
-                  </a>
-                  {lesson.room && <div className="muted">{lesson.room}</div>}
-                </dd>
-              </div>
-            </dl>
-          )}
-
           {lesson.note && (
             <section className="lesson__note">
               <h3>Napomena nastavnika</h3>

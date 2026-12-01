@@ -4,7 +4,6 @@ import {
   groupSlotsByDay,
   isLateBooking,
   isPast,
-  mapsUrl,
   noteDigest,
   pickRecord,
   recordLabel,
@@ -170,15 +169,6 @@ describe('groupSlotsByDay', () => {
     expect(groupSlotsByDay([])).toEqual([])
   })
 })
-
-describe('mapsUrl', () => {
-  it('links to a map search for the address', () => {
-    expect(mapsUrl('Knez Mihailova 1, Beograd')).toBe(
-      'https://www.google.com/maps/search/?api=1&query=Knez%20Mihailova%201%2C%20Beograd',
-    )
-  })
-})
-
 describe('records', () => {
   const marko: StudentRecord = {
     id: 's1',
