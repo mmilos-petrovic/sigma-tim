@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -60,4 +60,27 @@ export async function readable(
   expect(response.ok(), `${table} should be readable`).toBe(true)
   const rows = (await response.json()) as Record<string, string>[]
   return rows.map((row) => row[column]).sort()
+}
+
+/** Opens the settings window of a teacher in the list (the gear in their row) and gives the window. */
+export async function openTeacherSettings(row: Locator) {
+  await row.getByRole('button', { name: /^Podešavanja/ }).click()
+  const window = row.page().getByRole('dialog', { name: /^Podešavanja:/ })
+  await expect(window).toBeVisible()
+  return window
+}
+
+/** Does one of the actions in the settings window of a teacher: it opens the window of that action. */
+export async function teacherAction(row: Locator, label: string) {
+  const window = await openTeacherSettings(row)
+  await window.getByRole('button', { name: new RegExp(`^${label}`) }).click()
+}
+
+/** Whether the settings window of a teacher has the action; the window is closed again. */
+export async function hasTeacherAction(row: Locator, label: string) {
+  const window = await openTeacherSettings(row)
+  const found = (await window.getByRole('button', { name: new RegExp(`^${label}`) }).count()) > 0
+  await row.page().keyboard.press('Escape')
+  await expect(window).toBeHidden()
+  return found
 }

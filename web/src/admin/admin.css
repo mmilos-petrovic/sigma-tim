@@ -198,6 +198,48 @@
   margin-right: 0;
 }
 
+/* The window of the settings of a teacher: a line for each thing the administrator can change, with what it is now. */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-list__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-list__item .muted {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.settings-list__item:hover,
+.settings-list__item:focus-visible {
+  background: var(--primary-soft);
+}
+
+.settings-list__item--danger {
+  color: var(--danger);
+}
+
 .badge {
   display: inline-block;
   margin-left: 0.5rem;

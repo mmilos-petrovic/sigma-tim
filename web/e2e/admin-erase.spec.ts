@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { rpc, select, sql, tokenFor } from './api.ts'
-import { localEnv, signInAs } from './helpers.ts'
+import { localEnv, signInAs, teacherAction } from './helpers.ts'
 
 const row = (page: Page, text: string) => page.getByRole('row', { name: new RegExp(text) })
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name })
@@ -16,7 +16,7 @@ async function openTeachers(page: Page) {
 }
 
 async function confirmErase(page: Page, email: string, name: string) {
-  await row(page, email).getByRole('button', { name: 'Obriši nalog' }).click()
+  await teacherAction(row(page, email), 'Obriši nalog')
   const confirm = dialog(page, 'Brisanje naloga')
   await expect(confirm.getByText('Budući časovi koji se brišu: 0')).toBeVisible()
 

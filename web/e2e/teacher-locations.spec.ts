@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { rpc, select, sql, tokenFor } from './api.ts'
 import { block, daytimeAhead, deleteLesson, fullHourAhead, publishSlot, shown } from './calendar.ts'
-import { localEnv, signInAs } from './helpers.ts'
+import { localEnv, signInAs, teacherAction } from './helpers.ts'
 
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name })
 const row = (page: Page, text: string) => page.getByRole('row', { name: new RegExp(text) })
@@ -83,7 +83,7 @@ test.describe('where a teacher may teach', () => {
         .click()
 
       // give Ana the second location, through the screen
-      await row(page, 'ana.nikolic@example.test').getByRole('button', { name: 'Lokacije' }).click()
+      await teacherAction(row(page, 'ana.nikolic@example.test'), 'Lokacije')
       const places = dialog(page, 'Lokacije nastavnika Ana Nikolić')
       await expect(places.getByRole('checkbox', { name: 'Glavna lokacija' })).toBeChecked()
       await expect(places.getByRole('checkbox', { name: world.nameB })).not.toBeChecked()
@@ -104,7 +104,7 @@ test.describe('where a teacher may teach', () => {
       world.slots.push(slotId)
 
       // now the location cannot be taken away: the screen lists the slot and nothing changes
-      await row(page, 'ana.nikolic@example.test').getByRole('button', { name: 'Lokacije' }).click()
+      await teacherAction(row(page, 'ana.nikolic@example.test'), 'Lokacije')
       await places.getByRole('checkbox', { name: world.nameB }).uncheck()
       await places.getByRole('button', { name: 'Sačuvaj' }).click()
       const refusal = places.getByRole('alert')

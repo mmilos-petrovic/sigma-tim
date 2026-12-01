@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { rpc, select, storedPhotos, tokenFor } from './api.ts'
-import { signInAs } from './helpers.ts'
+import { signInAs, teacherAction } from './helpers.ts'
 
 // A valid 1x1 PNG: the app shrinks and re-encodes it as a JPEG before uploading.
 const PNG = Buffer.from(
@@ -104,7 +104,7 @@ test.describe('administration', () => {
       await dialog(page, 'Brisanje predmeta').getByRole('button', { name: 'Odustani' }).click()
 
       await section(page, 'Nastavnici')
-      await row(page, email).getByRole('button', { name: 'Predmeti' }).click()
+      await teacherAction(row(page, email), 'Predmeti')
       const subjects = dialog(page, `Predmeti nastavnika E2E Nastavnik${run}`)
       await subjects.getByRole('checkbox', { name: 'Matematika' }).check()
       await subjects.getByRole('checkbox', { name: renamed }).uncheck()
@@ -113,7 +113,7 @@ test.describe('administration', () => {
       await expect(row(page, email)).not.toContainText(renamed)
 
       // the teacher's number: it cannot be emptied, and a new one replaces it
-      await row(page, email).getByRole('button', { name: 'Telefon' }).click()
+      await teacherAction(row(page, email), 'Telefon')
       const phone = dialog(page, 'Broj telefona')
       await phone.getByLabel('Broj telefona').fill('')
       await phone.getByRole('button', { name: 'Sačuvaj' }).click()
@@ -124,7 +124,7 @@ test.describe('administration', () => {
       await expect(row(page, email)).toContainText('065 8887 777')
 
       // where the teacher may teach: take a location away, and give it back
-      await row(page, email).getByRole('button', { name: 'Lokacije' }).click()
+      await teacherAction(row(page, email), 'Lokacije')
       const places = dialog(page, `Lokacije nastavnika E2E Nastavnik${run}`)
       await places.getByRole('checkbox', { name: 'Glavna lokacija' }).uncheck()
       await places.getByRole('checkbox', { name: location }).uncheck()
@@ -134,18 +134,18 @@ test.describe('administration', () => {
       await places.getByRole('button', { name: 'Sačuvaj' }).click()
       await expect(page.getByRole('status')).toHaveText('Lokacije su sačuvane.')
       await expect(row(page, email)).not.toContainText(location)
-      await row(page, email).getByRole('button', { name: 'Lokacije' }).click()
+      await teacherAction(row(page, email), 'Lokacije')
       await places.getByRole('checkbox', { name: location }).check()
       await places.getByRole('button', { name: 'Sačuvaj' }).click()
       await expect(row(page, email)).toContainText(location)
 
-      await row(page, email).getByRole('button', { name: 'Promeni email' }).click()
+      await teacherAction(row(page, email), 'Promeni email')
       await dialog(page, 'Promena email adrese').getByLabel('Nova email adresa').fill(newEmail)
       await dialog(page, 'Promena email adrese').getByRole('button', { name: 'Promeni' }).click()
       await expect(row(page, newEmail)).toBeVisible()
 
       // an address that belongs to someone else is refused, in Serbian
-      await row(page, newEmail).getByRole('button', { name: 'Promeni email' }).click()
+      await teacherAction(row(page, newEmail), 'Promeni email')
       await dialog(page, 'Promena email adrese')
         .getByLabel('Nova email adresa')
         .fill('ana.nikolic@example.test')
@@ -157,14 +157,14 @@ test.describe('administration', () => {
     })
 
     await test.step('teacher: deactivate shows the consequences, reactivate brings them back', async () => {
-      await row(page, newEmail).getByRole('button', { name: 'Deaktiviraj' }).click()
+      await teacherAction(row(page, newEmail), 'Deaktiviraj')
       const confirm = dialog(page, 'Deaktivacija nastavnika')
       await expect(confirm.getByText('Budući časovi koji se brišu: 0')).toBeVisible()
       await expect(confirm.getByText('Učenici koji postaju neraspoređeni: 0')).toBeVisible()
       await confirm.getByRole('button', { name: 'Deaktiviraj' }).click()
       await expect(row(page, newEmail)).toContainText('Deaktiviran')
 
-      await row(page, newEmail).getByRole('button', { name: 'Aktiviraj' }).click()
+      await teacherAction(row(page, newEmail), 'Aktiviraj')
       await dialog(page, 'Aktivacija nastavnika').getByRole('button', { name: 'Aktiviraj' }).click()
       await expect(row(page, newEmail)).toContainText('Aktivan')
     })

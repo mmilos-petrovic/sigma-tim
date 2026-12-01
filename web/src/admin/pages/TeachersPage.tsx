@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useMember } from '../../components/guards'
+import { Dialog } from '../../components/Dialog'
+import { GearIcon } from '../../components/icons'
 import { Field, FormDialog, LocationChoice, SubjectChoice } from '../../components/FormDialog'
 import { LoadError, Loaded, Loading, Notice, PageHeader } from '../../components/Loaded'
 import { PhoneDialog, PhoneLine } from '../../components/PhoneDialog'
@@ -21,22 +23,19 @@ const fullName = (teacher: Pick<TeacherRow, 'firstName' | 'lastName'>) =>
 const squash = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
 const sameName = (typed: string, name: string) => squash(typed) === squash(name)
 
-type Dialog =
-  | { kind: 'add' }
-  | {
-      kind:
-        | 'subjects'
-        | 'locations'
-        | 'phone'
-        | 'email'
-        | 'deactivate'
-        | 'activate'
-        | 'erase'
-        | 'grantAdmin'
-        | 'revokeAdmin'
-      teacher: TeacherRow
-    }
-  | null
+type TeacherAction =
+  | 'subjects'
+  | 'locations'
+  | 'phone'
+  | 'email'
+  | 'deactivate'
+  | 'activate'
+  | 'erase'
+  | 'grantAdmin'
+  | 'revokeAdmin'
+
+type DialogState =
+  { kind: 'add' } | { kind: 'settings' | TeacherAction; teacher: TeacherRow } | null
 
 interface DialogProps {
   onClose: () => void
@@ -438,12 +437,83 @@ function ActivateDialog({ teacher, onClose, onDone }: DialogProps & { teacher: T
   )
 }
 
+/** The names of the rows with these ids, in alphabetical order. */
+const listOf = (ids: string[], rows: { id: string; name: string }[]) => {
+  const name = new Map(rows.map((row) => [row.id, row.name]))
+  return ids
+    .map((id) => name.get(id))
+    .filter((text): text is string => Boolean(text))
+    .sort((a, b) => a.localeCompare(b, 'sr'))
+    .join(', ')
+}
+
+/**
+ * Everything the administrator can do about one teacher, in one window: each line opens the window of that action, and
+ * says what it is now. What a person may do depends on who they are (nobody removes their own account or email) and on
+ * who the teacher is (only the main administrator makes or removes an administrator).
+ */
+function TeacherSettingsDialog({
+  teacher,
+  own,
+  mainAdmin,
+  subjectsText,
+  locationsText,
+  onPick,
+  onClose,
+}: {
+  teacher: TeacherRow
+  own: boolean
+  mainAdmin: boolean
+  subjectsText: string
+  locationsText: string
+  onPick: (action: TeacherAction) => void
+  onClose: () => void
+}) {
+  const item = (action: TeacherAction, label: string, value?: string | null, danger = false) => (
+    <li key={action}>
+      <button
+        type="button"
+        className={`settings-list__item${danger ? ' settings-list__item--danger' : ''}`}
+        onClick={() => onPick(action)}
+      >
+        <span>{label}</span>
+        {value && <span className="muted">{value}</span>}
+      </button>
+    </li>
+  )
+  return (
+    <Dialog title={`Podešavanja: ${fullName(teacher)}`} onClose={onClose}>
+      <ul className="settings-list">
+        {item('subjects', 'Predmeti', subjectsText || 'Nijedan')}
+        {item('locations', 'Lokacije', locationsText || 'Nijedna')}
+        {item('phone', 'Telefon', teacher.phone ?? 'Nije upisan')}
+        {!own && item('email', 'Promeni email', teacher.email)}
+        {teacher.isActive ? item('deactivate', 'Deaktiviraj') : item('activate', 'Aktiviraj')}
+        {mainAdmin &&
+          teacher.isActive &&
+          !teacher.isAdmin &&
+          item('grantAdmin', 'Postavi za administratora')}
+        {mainAdmin &&
+          teacher.isAdmin &&
+          !teacher.isMainAdmin &&
+          item('revokeAdmin', 'Ukloni administratora')}
+        {!own && !teacher.isAdmin && item('erase', 'Obriši nalog', null, true)}
+      </ul>
+      <div className="actions actions--end">
+        <button type="button" className="button button--secondary" onClick={onClose}>
+          Zatvori
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
 export function TeachersPage() {
   const teachers = useTeachers()
   const subjects = useSubjects()
   const locations = useLocations()
   const { roles } = useMember()
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [dialog, setDialog] = useState<DialogState>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   const done = (message: string) => {
@@ -488,24 +558,10 @@ export function TeachersPage() {
                 {(allRows) => {
                   const rows = allRows.filter((teacher) => !teacher.erased)
                   const erased = allRows.filter((teacher) => teacher.erased)
-                  const subjectName = new Map(
-                    subjectRows.map((subject) => [subject.id, subject.name]),
-                  )
                   const subjectsOf = (teacher: TeacherRow) =>
-                    teacher.subjectIds
-                      .map((id) => subjectName.get(id))
-                      .filter((name): name is string => Boolean(name))
-                      .sort((a, b) => a.localeCompare(b, 'sr'))
-                      .join(', ')
-                  const locationName = new Map(
-                    locationRows.map((location) => [location.id, location.name]),
-                  )
+                    listOf(teacher.subjectIds, subjectRows)
                   const locationsOf = (teacher: TeacherRow) =>
-                    teacher.locationIds
-                      .map((id) => locationName.get(id))
-                      .filter((name): name is string => Boolean(name))
-                      .sort((a, b) => a.localeCompare(b, 'sr'))
-                      .join(', ')
+                    listOf(teacher.locationIds, locationRows)
 
                   const list =
                     rows.length === 0 ? (
@@ -530,18 +586,7 @@ export function TeachersPage() {
                             const own = teacher.id === roles.profileId
                             // another administrator's account is the main administrator's to change (a database rule)
                             const locked = teacher.isAdmin && !own && !roles.isMainAdmin
-                            const open = (
-                              kind:
-                                | 'subjects'
-                                | 'locations'
-                                | 'phone'
-                                | 'email'
-                                | 'deactivate'
-                                | 'activate'
-                                | 'erase'
-                                | 'grantAdmin'
-                                | 'revokeAdmin',
-                            ) => {
+                            const open = (kind: 'settings') => {
                               setNotice(null)
                               setDialog({ kind, teacher })
                             }
@@ -573,91 +618,19 @@ export function TeachersPage() {
                                 </td>
                                 <td>{teacher.isActive ? 'Aktivan' : 'Deaktiviran'}</td>
                                 <td className="table__actions">
-                                  {locked && (
+                                  {locked ? (
                                     <span className="muted">
                                       Samo glavni administrator menja ovaj nalog.
                                     </span>
-                                  )}
-                                  {!locked && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        className="button button--small button--secondary"
-                                        onClick={() => open('subjects')}
-                                      >
-                                        Predmeti
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="button button--small button--secondary"
-                                        onClick={() => open('locations')}
-                                      >
-                                        Lokacije
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="button button--small button--secondary"
-                                        onClick={() => open('phone')}
-                                      >
-                                        Telefon
-                                      </button>
-
-                                      {!own && (
-                                        <button
-                                          type="button"
-                                          className="button button--small button--secondary"
-                                          onClick={() => open('email')}
-                                        >
-                                          Promeni email
-                                        </button>
-                                      )}
-                                      {teacher.isActive ? (
-                                        <button
-                                          type="button"
-                                          className="button button--small button--secondary"
-                                          onClick={() => open('deactivate')}
-                                        >
-                                          Deaktiviraj
-                                        </button>
-                                      ) : (
-                                        <button
-                                          type="button"
-                                          className="button button--small button--secondary"
-                                          onClick={() => open('activate')}
-                                        >
-                                          Aktiviraj
-                                        </button>
-                                      )}
-                                      {!own && !teacher.isAdmin && (
-                                        <button
-                                          type="button"
-                                          className="button button--small button--secondary button--danger-text"
-                                          onClick={() => open('erase')}
-                                        >
-                                          Obriši nalog
-                                        </button>
-                                      )}
-                                    </>
-                                  )}
-                                  {roles.isMainAdmin &&
-                                    !teacher.erased &&
-                                    teacher.isActive &&
-                                    !teacher.isAdmin && (
-                                      <button
-                                        type="button"
-                                        className="button button--small button--secondary"
-                                        onClick={() => open('grantAdmin')}
-                                      >
-                                        Postavi za administratora
-                                      </button>
-                                    )}
-                                  {roles.isMainAdmin && teacher.isAdmin && !teacher.isMainAdmin && (
+                                  ) : (
                                     <button
                                       type="button"
-                                      className="button button--small button--secondary"
-                                      onClick={() => open('revokeAdmin')}
+                                      className="button button--secondary button--icon"
+                                      aria-label={`Podešavanja: ${fullName(teacher)}`}
+                                      title="Podešavanja"
+                                      onClick={() => open('settings')}
                                     >
-                                      Ukloni administratora
+                                      <GearIcon />
                                     </button>
                                   )}
                                 </td>
@@ -693,6 +666,17 @@ export function TeachersPage() {
         )}
       </Loaded>
 
+      {dialog?.kind === 'settings' && subjects.data && locations.data && (
+        <TeacherSettingsDialog
+          teacher={dialog.teacher}
+          own={dialog.teacher.id === roles.profileId}
+          mainAdmin={roles.isMainAdmin}
+          subjectsText={listOf(dialog.teacher.subjectIds, subjects.data)}
+          locationsText={listOf(dialog.teacher.locationIds, locations.data)}
+          onPick={(kind) => setDialog({ kind, teacher: dialog.teacher })}
+          onClose={close}
+        />
+      )}
       {dialog?.kind === 'add' && subjects.data && locations.data && (
         <AddTeacherDialog
           subjects={subjects.data}
