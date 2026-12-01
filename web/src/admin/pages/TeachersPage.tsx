@@ -567,7 +567,7 @@ export function TeachersPage() {
                     rows.length === 0 ? (
                       <p className="empty-note">Još nema nastavnika. Dodajte prvog.</p>
                     ) : (
-                      <table className="table">
+                      <table className="table table--wide">
                         <thead>
                           <tr>
                             <th>Ime i prezime</th>
