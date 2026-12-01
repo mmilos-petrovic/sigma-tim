@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { AdminRoutes } from '../admin/AdminRoutes'
 import { ADMIN_NAV } from '../admin/nav'
 import { destinationFor } from '../auth/destination'
@@ -7,6 +7,8 @@ import { writeLastContext } from '../auth/lastContext'
 import { type Context } from '../auth/roles'
 import { AppShell } from '../components/AppShell'
 import { useMember } from '../components/guards'
+import { appTitle } from '../lib/appTitle'
+import { usePageMeta } from '../lib/pageMeta'
 import { useMyEnrolmentRequests } from '../enrolment/queries'
 import { ProfilePage } from '../student/pages/ProfilePage'
 import { StudentRoutes } from '../student/StudentRoutes'
@@ -18,6 +20,11 @@ export function ContextPage({ context }: { context: Context }) {
   const { roles, contexts } = useMember()
   const held = contexts.includes(context)
   const teacherNav = useTeacherNav(held && context === 'teacher')
+  const { pathname } = useLocation()
+  // a student and a parent see only the profile until they confirm it
+  const gate = (context === 'student' || context === 'parent') && !roles.profileConfirmed
+  // the tab says which page this is; the pages of the app are for the members, not for a search engine
+  usePageMeta({ title: appTitle(context, pathname, gate), noindex: true })
   // a student and a parent ask for lessons from the menu of the header, which says how many requests have an offer to accept
   const asks = (context === 'student' || context === 'parent') && roles.profileConfirmed
   const requests = useMyEnrolmentRequests(held && asks)

@@ -5,6 +5,7 @@ import { RequireMember } from './components/guards'
 import { NotFoundContent } from './components/NotFound'
 import { PublicCvPage } from './cv/PublicCvPage'
 import { LoadingScreen } from './components/Status'
+import { usePageMeta } from './lib/pageMeta'
 import { LandingPage } from './pages/LandingPage'
 import { NotMemberPage } from './pages/NotMemberPage'
 import { PrivacyPage } from './pages/PrivacyPage'
@@ -20,6 +21,18 @@ const ContextPage = lazy(() =>
 const EnrolmentPage = lazy(() =>
   import('./enrolment/EnrolmentPage').then((m) => ({ default: m.EnrolmentPage })),
 )
+
+/** An address the site does not have, outside the signed-in part (that has its own, with the menu). */
+function NotFoundPage() {
+  usePageMeta({ title: 'Stranica nije pronađena | Sigma Tim', noindex: true })
+  return (
+    <main className="screen">
+      <div className="screen__card">
+        <NotFoundContent homeTo="/" homeLabel="Na početnu" />
+      </div>
+    </main>
+  )
+}
 
 export function AppRoutes() {
   return (
@@ -45,16 +58,7 @@ export function AppRoutes() {
           ))}
         </Route>
 
-        <Route
-          path="*"
-          element={
-            <main className="screen">
-              <div className="screen__card">
-                <NotFoundContent homeTo="/" homeLabel="Na početnu" />
-              </div>
-            </main>
-          }
-        />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   )

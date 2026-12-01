@@ -452,6 +452,57 @@ describe('layout', () => {
   })
 })
 
+describe('the title of the tab', () => {
+  it('says which page of the administration is open, and follows the menu', async () => {
+    renderApp(signedInAs(personas.admin), '/administracija')
+    await heading('Administracija')
+    await waitFor(() => expect(document.title).toBe('Pregled – Administracija | Sigma Tim'))
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Glavna navigacija' })).getByRole('link', {
+        name: 'Nastavnici',
+      }),
+    )
+    await heading('Nastavnici')
+    await waitFor(() => expect(document.title).toBe('Nastavnici – Administracija | Sigma Tim'))
+  })
+
+  it('says which page of a teacher is open', async () => {
+    renderApp(signedInAs(personas.teacher), '/moj-raspored/podesavanja')
+    await heading('Podešavanja')
+    await waitFor(() => expect(document.title).toBe('Podešavanja – Nastavnik | Sigma Tim'))
+  })
+
+  it('says which page of a student is open, and the profile while it is the only one', async () => {
+    renderApp(signedInAs(personas.student), '/ucenik/prijava')
+    await heading('Moje prijave')
+    await waitFor(() => expect(document.title).toBe('Moje prijave – Učenik | Sigma Tim'))
+  })
+
+  it('says so on an address the site does not have', async () => {
+    renderApp(createFakeAuthApi(), '/nema-me')
+    await heading('Stranica nije pronađena')
+    await waitFor(() => expect(document.title).toBe('Stranica nije pronađena | Sigma Tim'))
+  })
+
+  it('names the page that asks an account with several roles what to open', async () => {
+    renderApp(signedInAs(personas.adminTeacher), '/izbor')
+    await heading('Izaberite prikaz')
+    await waitFor(() => expect(document.title).toBe('Izbor prikaza | Sigma Tim'))
+  })
+
+  it('names the page of an account the school does not know', async () => {
+    renderApp(signedInAs(null, 'stranger@example.test'), '/nije-clan')
+    await heading('Još niste član škole')
+    await waitFor(() => expect(document.title).toBe('Još niste član škole | Sigma Tim'))
+  })
+
+  it('names the lessons of a student, the page they land on', async () => {
+    renderApp(signedInAs(personas.student), '/ucenik')
+    await heading('Moji časovi')
+    await waitFor(() => expect(document.title).toBe('Moji časovi – Učenik | Sigma Tim'))
+  })
+})
+
 describe('public and unknown pages', () => {
   it('shows the front page to a visitor who is not signed in, with a way to sign in', async () => {
     renderApp(createFakeAuthApi(), '/')

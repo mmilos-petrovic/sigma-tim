@@ -4,11 +4,13 @@ import { destinationFor } from '../auth/destination'
 import { contextsOf, ENROLMENT_PATH } from '../auth/roles'
 import { ErrorScreen, LoadingScreen } from '../components/Status'
 import { useMyEnrolmentRequests } from '../enrolment/queries'
+import { usePageMeta } from '../lib/pageMeta'
 
 /** A Google account the school has not approved. The email is shown, because a mistyped address is the usual cause. */
 export function NotMemberPage() {
   const { state, signOut } = useAuth()
   const requests = useMyEnrolmentRequests(state.status === 'ready')
+  usePageMeta({ title: 'Još niste član škole | Sigma Tim', noindex: true })
 
   if (state.status === 'loading') return <LoadingScreen />
   if (state.status === 'error') return <ErrorScreen />
