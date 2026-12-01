@@ -9,8 +9,8 @@ export const POOL_PATH = `${BASE}/neraspodeljeni`
 export const TEACHER_NAV: NavItem[] = [
   { to: BASE, label: 'Raspored', end: true },
   { to: `${BASE}/ucenici`, label: 'Učenici' },
-  { to: POOL_PATH, label: 'Neraspoređeni učenici' },
   { to: `${BASE}/casovi`, label: 'Časovi' },
+  { to: POOL_PATH, label: 'Neraspoređeni' },
   { to: `${BASE}/moj-cv`, label: 'Moj CV' },
   { to: `${BASE}/podesavanja`, label: 'Podešavanja' },
 ]

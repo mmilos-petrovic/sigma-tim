@@ -38,10 +38,10 @@ test.describe('signing up for lessons, from the sign-up to a teacher', () => {
       await signInAs(page, 'Nastavnik')
       await expect(
         page.getByRole('navigation', { name: 'Glavna navigacija' }).getByRole('link', {
-          name: /^Neraspoređeni učenici \(\d+\)$/,
+          name: /^Neraspoređeni \(\d+\)$/,
         }),
       ).toBeVisible()
-      await menu(page, /^Neraspoređeni učenici/)
+      await menu(page, /^Neraspoređeni/)
       await expect(
         page.getByRole('heading', { name: 'Neraspoređeni učenici', level: 1 }),
       ).toBeVisible()
@@ -85,7 +85,7 @@ test.describe('signing up for lessons, from the sign-up to a teacher', () => {
     await test.step('the request is gone from the pool of the teachers', async () => {
       await signOut(page)
       await signInAs(page, 'Nastavnik')
-      await menu(page, /^Neraspoređeni učenici/)
+      await menu(page, /^Neraspoređeni/)
       await expect(page.getByRole('article', { name: `${first} Prijavljen` })).toHaveCount(0)
     })
   })
@@ -98,7 +98,7 @@ test.describe('signing up for lessons, from the sign-up to a teacher', () => {
     await signUp(request, first)
 
     await signInAs(page, 'Nastavnik')
-    await menu(page, /^Neraspoređeni učenici/)
+    await menu(page, /^Neraspoređeni/)
     await expect(page.getByRole('note')).toContainText('napišite opis u svom CV-u')
     await expect(
       page

@@ -203,7 +203,7 @@ test.describe("the teacher's students and parents", () => {
 
     await test.step('a student nobody teaches is in the pool of the subject, not among the own students', async () => {
       // seed: Teodora's teacher left, and she has no lesson, so every teacher sees her
-      await section(page, /^Neraspoređeni učenici/)
+      await section(page, /^Neraspoređeni/)
       const teodora = page.getByRole('article', { name: 'Teodora Savić' })
       await expect(teodora).toContainText('Ostao bez nastavnika')
       await section(page, 'Učenici')
@@ -228,7 +228,7 @@ test.describe("the teacher's students and parents", () => {
       )
       await expect(row(page, pooled)).toHaveCount(0)
 
-      await section(page, /^Neraspoređeni učenici/)
+      await section(page, /^Neraspoređeni/)
       await expect(page.getByRole('article', { name: pooled })).toContainText('Dodao nastavnik')
 
       // leave the database as it was found

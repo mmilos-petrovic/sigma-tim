@@ -296,7 +296,7 @@ describe('the menu', () => {
       enrolmentApi: createFakeEnrolmentApi({ pool: POOL }),
     })
     await page('Učenici')
-    expect(await screen.findByRole('link', { name: 'Neraspoređeni učenici (3)' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Neraspoređeni (3)' })).toHaveAttribute(
       'href',
       '/moj-raspored/neraspodeljeni',
     )
@@ -305,6 +305,6 @@ describe('the menu', () => {
   it('has no number when nobody looks for a teacher', async () => {
     renderTeacher('/moj-raspored/ucenici')
     await page('Učenici')
-    expect(await screen.findByRole('link', { name: 'Neraspoređeni učenici' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Neraspoređeni' })).toBeInTheDocument()
   })
 })
