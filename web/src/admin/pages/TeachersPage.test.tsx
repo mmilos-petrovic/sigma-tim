@@ -8,6 +8,23 @@ import { inDialog, page, renderAdmin } from '../../test/renderAdmin'
 import { AdminError } from '../adminApi'
 
 const row = (name: string) => screen.findByRole('row', { name: new RegExp(name) })
+/** Whether the window of the settings of a teacher has a line for the action (a row without a gear has no window). */
+const has = async (name: string, label: string) => {
+  const gear = within(await row(name)).queryByRole('button', { name: /^Podešavanja/ })
+  if (!gear) return false
+  await userEvent.click(gear)
+  const dialog = within(await screen.findByRole('dialog', { name: /^Podešavanja:/ }))
+  const found = dialog.queryByRole('button', { name: new RegExp(`^${label}`) }) !== null
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  return found
+}
+/** Opens the settings of a teacher, and gives the line of one action in that window. */
+const action = async (name: string, label: string) => {
+  await userEvent.click(within(await row(name)).getByRole('button', { name: /^Podešavanja/ }))
+  const dialog = within(await screen.findByRole('dialog', { name: /^Podešavanja:/ }))
+  return dialog.getByRole('button', { name: new RegExp(`^${label}`) })
+}
 const open = async (
   path = '/administracija/nastavnici',
   options?: Parameters<typeof renderAdmin>[1],
@@ -41,15 +58,8 @@ const withAdmins = () => {
 }
 
 describe('administrators', () => {
-  const grant = (name: string) =>
-    within(screen.getByRole('row', { name: new RegExp(name) })).queryByRole('button', {
-      name: 'Postavi za administratora',
-    })
-  const revoke = (name: string) =>
-    within(screen.getByRole('row', { name: new RegExp(name) })).queryByRole('button', {
-      name: 'Ukloni administratora',
-    })
-
+  const GRANT = 'Postavi za administratora'
+  const REVOKE = 'Ukloni administratora'
   it('marks the main administrator and the others', async () => {
     await open(undefined, { api: withAdmins() })
     expect(within(await row('Glavni Admin')).getByText('Glavni administrator')).toBeInTheDocument()
@@ -59,24 +69,24 @@ describe('administrators', () => {
 
   it('offers the main administrator to make an active teacher an administrator, and nobody else', async () => {
     await open(undefined, { api: withAdmins() })
-    expect(grant('Ana Nikolić')).toBeInTheDocument()
-    expect(grant('Marko Jovanović')).toBeInTheDocument()
-    expect(grant('Goran Savić')).not.toBeInTheDocument() // deactivated
-    expect(grant('Novi Admin')).not.toBeInTheDocument() // one already
-    expect(grant('Glavni Admin')).not.toBeInTheDocument()
+    expect(await has('Ana Nikolić', GRANT)).toBe(true)
+    expect(await has('Marko Jovanović', GRANT)).toBe(true)
+    expect(await has('Goran Savić', GRANT)).toBe(false) // deactivated
+    expect(await has('Novi Admin', GRANT)).toBe(false) // one already
+    expect(await has('Glavni Admin', GRANT)).toBe(false)
   })
 
   it('offers to take the role away from an administrator, but never from the main one', async () => {
     await open(undefined, { api: withAdmins() })
-    expect(revoke('Novi Admin')).toBeInTheDocument()
-    expect(revoke('Glavni Admin')).not.toBeInTheDocument()
-    expect(revoke('Ana Nikolić')).not.toBeInTheDocument()
+    expect(await has('Novi Admin', REVOKE)).toBe(true)
+    expect(await has('Glavni Admin', REVOKE)).toBe(false)
+    expect(await has('Ana Nikolić', REVOKE)).toBe(false)
   })
 
   it('asks first, and then makes the teacher an administrator', async () => {
     const api = withAdmins()
     await open(undefined, { api })
-    await userEvent.click(grant('Ana Nikolić')!)
+    await userEvent.click(await action('Ana Nikolić', GRANT))
     const dialog = await inDialog('Novi administrator')
     expect(dialog.getByText('Ana Nikolić')).toBeInTheDocument()
     expect(
@@ -88,14 +98,14 @@ describe('administrators', () => {
       'Nastavnik je postao administrator.',
     )
     expect(within(await row('Ana Nikolić')).getByText('Administrator')).toBeInTheDocument()
-    expect(grant('Ana Nikolić')).not.toBeInTheDocument()
-    expect(revoke('Ana Nikolić')).toBeInTheDocument()
+    expect(await has('Ana Nikolić', GRANT)).toBe(false)
+    expect(await has('Ana Nikolić', REVOKE)).toBe(true)
   })
 
   it('changes nothing when the main administrator backs out', async () => {
     const api = withAdmins()
     await open(undefined, { api })
-    await userEvent.click(grant('Ana Nikolić')!)
+    await userEvent.click(await action('Ana Nikolić', GRANT))
     await userEvent.click(
       (await inDialog('Novi administrator')).getByRole('button', { name: 'Odustani' }),
     )
@@ -105,7 +115,7 @@ describe('administrators', () => {
   it('takes the role away, and the person stays in the list as a teacher', async () => {
     const api = withAdmins()
     await open(undefined, { api })
-    await userEvent.click(revoke('Novi Admin')!)
+    await userEvent.click(await action('Novi Admin', REVOKE))
     const dialog = await inDialog('Uklanjanje administratora')
     expect(dialog.getByText(/Ostaje nastavnik/)).toBeInTheDocument()
     expect(dialog.getByRole('button', { name: 'Ukloni administratora' })).toHaveClass(
@@ -124,7 +134,7 @@ describe('administrators', () => {
   it('explains it when the database refuses', async () => {
     const api = withAdmins()
     await open(undefined, { api })
-    await userEvent.click(grant('Ana Nikolić')!)
+    await userEvent.click(await action('Ana Nikolić', GRANT))
     const dialog = await inDialog('Novi administrator')
     api.failNext('grantAdmin', new AdminError('PT403', 'not allowed'))
     await userEvent.click(dialog.getByRole('button', { name: 'Postavi za administratora' }))
@@ -139,36 +149,36 @@ describe('administrators', () => {
 
     it('offers neither of the two buttons', async () => {
       await open(undefined, asOrdinaryAdmin())
-      expect(grant('Ana Nikolić')).not.toBeInTheDocument()
-      expect(revoke('Novi Admin')).not.toBeInTheDocument()
-      expect(revoke('Glavni Admin')).not.toBeInTheDocument()
+      expect(await has('Ana Nikolić', GRANT)).toBe(false)
+      expect(await has('Novi Admin', REVOKE)).toBe(false)
+      expect(await has('Glavni Admin', REVOKE)).toBe(false)
     })
 
     it('leaves the account of the main administrator alone, and says whose it is', async () => {
       await open(undefined, asOrdinaryAdmin())
       const main = within(await row('Glavni Admin'))
       expect(main.getByText('Samo glavni administrator menja ovaj nalog.')).toBeInTheDocument()
-      for (const name of ['Predmeti', 'Lokacije', 'Telefon', 'Promeni email', 'Deaktiviraj']) {
-        expect(main.queryByRole('button', { name })).not.toBeInTheDocument()
-      }
+      // nothing to open: there is no gear in the row
+      expect(main.queryByRole('button')).not.toBeInTheDocument()
     })
 
     it('keeps their own row and the ordinary teachers as they were', async () => {
       await open(undefined, asOrdinaryAdmin())
       const own = within(await row('Novi Admin'))
       expect(own.queryByText('Samo glavni administrator menja ovaj nalog.')).not.toBeInTheDocument()
-      expect(own.getByRole('button', { name: 'Telefon' })).toBeInTheDocument()
-      const ana = within(await row('Ana Nikolić'))
-      expect(ana.getByRole('button', { name: 'Promeni email' })).toBeInTheDocument()
-      expect(ana.getByRole('button', { name: 'Deaktiviraj' })).toBeInTheDocument()
+      expect(await has('Novi Admin', 'Telefon')).toBe(true)
+      // nobody changes their own email
+      expect(await has('Novi Admin', 'Promeni email')).toBe(false)
+      expect(await has('Ana Nikolić', 'Promeni email')).toBe(true)
+      expect(await has('Ana Nikolić', 'Deaktiviraj')).toBe(true)
     })
   })
 
   it('lets the main administrator change the account of another administrator', async () => {
     await open(undefined, { api: withAdmins() })
     const novi = within(await row('Novi Admin'))
-    expect(novi.getByRole('button', { name: 'Promeni email' })).toBeInTheDocument()
-    expect(novi.getByRole('button', { name: 'Deaktiviraj' })).toBeInTheDocument()
+    expect(await has('Novi Admin', 'Promeni email')).toBe(true)
+    expect(await has('Novi Admin', 'Deaktiviraj')).toBe(true)
     expect(novi.queryByText('Samo glavni administrator menja ovaj nalog.')).not.toBeInTheDocument()
   })
 })
@@ -409,9 +419,7 @@ describe('adding a teacher', () => {
 describe("editing a teacher's subjects", () => {
   it('starts from the current subjects and saves the new selection', async () => {
     const { adminApi } = await open()
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Predmeti' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Predmeti'))
 
     const dialog = await inDialog('Predmeti nastavnika Ana Nikolić')
     expect(dialog.getByRole('checkbox', { name: 'Matematika' })).toBeChecked()
@@ -430,9 +438,7 @@ describe("editing a teacher's subjects", () => {
 
   it('refuses to leave a teacher without a subject', async () => {
     const { adminApi } = await open()
-    await userEvent.click(
-      within(await row('Marko Jovanović')).getByRole('button', { name: 'Predmeti' }),
-    )
+    await userEvent.click(await action('Marko Jovanović', 'Predmeti'))
     const dialog = await inDialog('Predmeti nastavnika Marko Jovanović')
     await userEvent.click(dialog.getByRole('checkbox', { name: 'Hemija' }))
     await userEvent.click(dialog.getByRole('button', { name: 'Sačuvaj' }))
@@ -445,7 +451,7 @@ describe("editing a teacher's subjects", () => {
 describe("editing a teacher's phone number", () => {
   const openPhone = async (name: string) => {
     const view = await open()
-    await userEvent.click(within(await row(name)).getByRole('button', { name: 'Telefon' }))
+    await userEvent.click(await action(name, 'Telefon'))
     return { ...view, dialog: await inDialog('Broj telefona') }
   }
 
@@ -525,7 +531,7 @@ describe("editing a teacher's phone number", () => {
 describe("editing a teacher's locations", () => {
   const openLocations = async (name: string) => {
     const view = await open()
-    await userEvent.click(within(await row(name)).getByRole('button', { name: 'Lokacije' }))
+    await userEvent.click(await action(name, 'Lokacije'))
     return { ...view, dialog: await inDialog(`Lokacije nastavnika ${name}`) }
   }
   const lessonAt = (id: string, locationId: string, day: number, status = 'confirmed') => ({
@@ -570,9 +576,7 @@ describe("editing a teacher's locations", () => {
 
   it('is offered for a deactivated teacher too, so that they can be reactivated safely', async () => {
     await open()
-    expect(
-      within(await row('Goran Savić')).getByRole('button', { name: 'Lokacije' }),
-    ).toBeInTheDocument()
+    expect(await action('Goran Savić', 'Lokacije')).toBeInTheDocument()
   })
 
   it('lists the lessons that stop a location from being taken away, and changes nothing', async () => {
@@ -586,9 +590,7 @@ describe("editing a teacher's locations", () => {
       },
     })
     const view = await open('/administracija/nastavnici', { api })
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Lokacije' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Lokacije'))
     const dialog = await inDialog('Lokacije nastavnika Ana Nikolić')
     await userEvent.click(dialog.getByRole('checkbox', { name: 'Zemun' }))
     await userEvent.click(dialog.getByRole('button', { name: 'Sačuvaj' }))
@@ -631,9 +633,7 @@ describe("editing a teacher's locations", () => {
       }
     }
     await open('/administracija/nastavnici', { api })
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Lokacije' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Lokacije'))
     const dialog = await inDialog('Lokacije nastavnika Ana Nikolić')
     await userEvent.click(dialog.getByRole('checkbox', { name: 'Zemun' }))
     await userEvent.click(dialog.getByRole('button', { name: 'Sačuvaj' }))
@@ -681,9 +681,7 @@ describe("editing a teacher's locations", () => {
 describe('changing an email', () => {
   it('warns that the old Google account loses access, then changes the address', async () => {
     const { adminApi } = await open()
-    await userEvent.click(
-      within(await row('Marko Jovanović')).getByRole('button', { name: 'Promeni email' }),
-    )
+    await userEvent.click(await action('Marko Jovanović', 'Promeni email'))
 
     const dialog = await inDialog('Promena email adrese')
     expect(dialog.getByText(/Stari Google nalog više neće imati pristup/)).toBeInTheDocument()
@@ -701,9 +699,7 @@ describe('changing an email', () => {
 
   it('refuses a malformed address without asking the backend', async () => {
     const { adminApi } = await open()
-    await userEvent.click(
-      within(await row('Marko Jovanović')).getByRole('button', { name: 'Promeni email' }),
-    )
+    await userEvent.click(await action('Marko Jovanović', 'Promeni email'))
     const dialog = await inDialog('Promena email adrese')
     await userEvent.clear(dialog.getByLabelText('Nova email adresa'))
     await userEvent.type(dialog.getByLabelText('Nova email adresa'), 'nije-adresa')
@@ -714,9 +710,7 @@ describe('changing an email', () => {
 
   it('explains an address that belongs to someone else', async () => {
     await open()
-    await userEvent.click(
-      within(await row('Marko Jovanović')).getByRole('button', { name: 'Promeni email' }),
-    )
+    await userEvent.click(await action('Marko Jovanović', 'Promeni email'))
     const dialog = await inDialog('Promena email adrese')
     await userEvent.clear(dialog.getByLabelText('Nova email adresa'))
     await userEvent.type(dialog.getByLabelText('Nova email adresa'), 'ana.nikolic@example.test')
@@ -748,9 +742,7 @@ describe('changing an email', () => {
 describe('deactivating a teacher', () => {
   it('shows what it will do and deactivates on confirmation', async () => {
     const { adminApi } = await open()
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Deaktiviraj' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Deaktiviraj'))
 
     const dialog = await inDialog('Deaktivacija nastavnika')
     expect(await dialog.findByText('Budući časovi koji se brišu: 3')).toBeInTheDocument()
@@ -761,19 +753,15 @@ describe('deactivating a teacher', () => {
 
     expect(adminApi.deactivateTeacher).toHaveBeenCalledWith('t-ana')
     expect(await within(await row('Ana Nikolić')).findByText('Deaktiviran')).toBeInTheDocument()
-    expect(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Aktiviraj' }),
-    ).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Nastavnik je deaktiviran.')
+    expect(await has('Ana Nikolić', 'Aktiviraj')).toBe(true)
   })
 
   it('cannot be confirmed before the consequences are known', async () => {
     const api = createFakeAdminApi()
     const release = api.hold('teacherImpact')
     await open('/administracija/nastavnici', { api })
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Deaktiviraj' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Deaktiviraj'))
 
     const dialog = await inDialog('Deaktivacija nastavnika')
     expect(dialog.getByRole('button', { name: 'Deaktiviraj' })).toBeDisabled()
@@ -786,9 +774,7 @@ describe('deactivating a teacher', () => {
     const api = createFakeAdminApi()
     api.failNext('teacherImpact', new AdminError('network'))
     await open('/administracija/nastavnici', { api })
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Deaktiviraj' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Deaktiviraj'))
     const dialog = await inDialog('Deaktivacija nastavnika')
     expect(await dialog.findByRole('alert')).toHaveTextContent('Nema veze sa serverom')
     expect(dialog.getByRole('button', { name: 'Deaktiviraj' })).toBeDisabled()
@@ -796,9 +782,7 @@ describe('deactivating a teacher', () => {
 
   it('leaves the teacher alone when cancelled', async () => {
     const { adminApi } = await open()
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Deaktiviraj' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Deaktiviraj'))
     await userEvent.click(
       (await inDialog('Deaktivacija nastavnika')).getByRole('button', { name: 'Odustani' }),
     )
@@ -811,9 +795,7 @@ describe('deactivating a teacher', () => {
       'deactivateTeacher',
       new AdminError('PT409', 'the teacher is already deactivated'),
     )
-    await userEvent.click(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Deaktiviraj' }),
-    )
+    await userEvent.click(await action('Ana Nikolić', 'Deaktiviraj'))
     const dialog = await inDialog('Deaktivacija nastavnika')
     await dialog.findByText('Budući časovi koji se brišu: 3')
     await userEvent.click(dialog.getByRole('button', { name: 'Deaktiviraj' }))
@@ -824,9 +806,7 @@ describe('deactivating a teacher', () => {
 describe('reactivating a teacher', () => {
   it('says what does not come back, then reactivates', async () => {
     const { adminApi } = await open()
-    await userEvent.click(
-      within(await row('Goran Savić')).getByRole('button', { name: 'Aktiviraj' }),
-    )
+    await userEvent.click(await action('Goran Savić', 'Aktiviraj'))
 
     const dialog = await inDialog('Aktivacija nastavnika')
     expect(
@@ -842,7 +822,7 @@ describe('reactivating a teacher', () => {
 
 describe('erasing a teacher', () => {
   const erase = async (name: string) => {
-    await userEvent.click(within(await row(name)).getByRole('button', { name: 'Obriši nalog' }))
+    await userEvent.click(await action(name, 'Obriši nalog'))
     return inDialog('Brisanje naloga')
   }
   const confirmWith = async (dialog: Awaited<ReturnType<typeof inDialog>>, name: string) => {
@@ -873,12 +853,8 @@ describe('erasing a teacher', () => {
       ],
     })
     renderAdmin('/administracija/nastavnici', { api, roles: personas.adminTeacher })
-    expect(
-      within(await row('Ana Nikolić')).getByRole('button', { name: 'Obriši nalog' }),
-    ).toBeInTheDocument()
-    expect(
-      within(await row('Goran Savić')).getByRole('button', { name: 'Obriši nalog' }),
-    ).toBeInTheDocument()
+    expect(await action('Ana Nikolić', 'Obriši nalog')).toBeInTheDocument()
+    expect(await action('Goran Savić', 'Obriši nalog')).toBeInTheDocument()
     expect(
       within(await row('Boris Šef')).queryByRole('button', { name: 'Obriši nalog' }),
     ).not.toBeInTheDocument()
@@ -1015,13 +991,58 @@ describe('erasing a teacher', () => {
   it('tells the admin why a record cannot be reactivated or given another email', async () => {
     const { adminApi } = await open()
     adminApi.failNext('reactivateTeacher', new AdminError('PT409', 'this person was erased'))
-    await userEvent.click(
-      within(await row('Goran Savić')).getByRole('button', { name: 'Aktiviraj' }),
-    )
+    await userEvent.click(await action('Goran Savić', 'Aktiviraj'))
     const dialog = await inDialog('Aktivacija nastavnika')
     await userEvent.click(dialog.getByRole('button', { name: 'Aktiviraj' }))
     expect(await dialog.findByRole('alert')).toHaveTextContent(
       'Obrisani nalog ne može da se vrati. Osvežite stranicu.',
     )
+  })
+})
+
+describe('the settings of a teacher', () => {
+  it('has one button for each teacher in the row, and nothing else', async () => {
+    await open()
+    const ana = within(await row('Ana Nikolić'))
+    expect(ana.getAllByRole('button')).toHaveLength(1)
+    expect(ana.getByRole('button', { name: 'Podešavanja: Ana Nikolić' })).toBeInTheDocument()
+  })
+
+  it('opens a window with every action, and what each one is now', async () => {
+    await open()
+    await userEvent.click(
+      within(await row('Ana Nikolić')).getByRole('button', { name: 'Podešavanja: Ana Nikolić' }),
+    )
+    const dialog = await inDialog('Podešavanja: Ana Nikolić')
+    const lines = dialog.getAllByRole('button').map((button) => button.textContent)
+    expect(lines).toEqual([
+      expect.stringMatching(/^PredmetiFizika, Matematika$/),
+      expect.stringMatching(/^LokacijeGlavna lokacija, Zemun$/),
+      expect.stringMatching(/^Telefon/),
+      expect.stringMatching(/^Promeni emailana\.nikolic@example\.test$/),
+      'Deaktiviraj',
+      'Postavi za administratora',
+      'Obriši nalog',
+      'Zatvori',
+    ])
+  })
+
+  it('gives way to the window of the action that was chosen', async () => {
+    await open()
+    await userEvent.click(await action('Ana Nikolić', 'Deaktiviraj'))
+    expect(screen.queryByRole('dialog', { name: /^Podešavanja:/ })).not.toBeInTheDocument()
+    expect(await inDialog('Deaktivacija nastavnika')).toBeTruthy()
+  })
+
+  it('closes with the button, and changes nothing', async () => {
+    const { adminApi } = await open()
+    await userEvent.click(
+      within(await row('Ana Nikolić')).getByRole('button', { name: /^Podešavanja/ }),
+    )
+    await userEvent.click(
+      (await inDialog('Podešavanja: Ana Nikolić')).getByRole('button', { name: 'Zatvori' }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(adminApi.deactivateTeacher).not.toHaveBeenCalled()
   })
 })
