@@ -121,12 +121,12 @@ test.describe('student and parent on a phone', () => {
       await bigEnough(farRow)
       await fitsTheScreen(page)
 
-      // 5. an open row shows the teacher, the number and the address
+      // 5. an open row shows no details of the teacher or the place, only what the person can do with the lesson
       await nearRow.click()
       const body = page.getByRole('region', { name: 'Podaci o času' })
-      await expect(body.getByText('Ana Nikolić')).toBeVisible()
-      await expect(body.getByRole('link', { name: ANA_PHONE_SHOWN })).toBeVisible()
-      await expect(body.locator('a[href*="google.com/maps"]')).toBeVisible()
+      await expect(body.getByRole('button', { name: /^Otkaži/ })).toBeVisible()
+      await expect(body.getByRole('link', { name: ANA_PHONE_SHOWN })).toHaveCount(0)
+      await expect(body.locator('a[href*="google.com/maps"]')).toHaveCount(0)
       await fitsTheScreen(page)
 
       // 6. the teacher confirms the late booking on a desktop

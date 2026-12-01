@@ -92,22 +92,19 @@ describe('the list of lessons', () => {
     expect(document.body.textContent).not.toMatch(/Neplaćen|Nije plaćen/i)
   })
 
-  it('opens a row on a click to show the teacher, phone, address, room and note', async () => {
+  it('opens a row on a click to show the note and the way to cancel, and no details of the teacher or the place', async () => {
     renderStudent(PATH)
     const button = await open(30, 31)
     expect(button).toHaveAttribute('aria-expanded', 'true')
     const region = document.getElementById(
       button.getAttribute('aria-controls') ?? '',
     ) as HTMLElement
-    expect(within(region).getByText('Ana Nikolić')).toBeInTheDocument()
-    const phone = await within(region).findByRole('link', { name: '064 1110 000' })
-    expect(phone).toHaveAttribute('href', 'tel:+381641110000')
-    const map = within(region).getByRole('link', { name: /Knez Mihailova 1, Beograd/ })
-    expect(map).toHaveAttribute('href', expect.stringContaining('google.com/maps'))
-    expect(map).toHaveAttribute('target', '_blank')
-    expect(map).toHaveAttribute('rel', expect.stringContaining('noopener'))
     expect(within(region).getByText('Ponesite zbirku zadataka.')).toBeInTheDocument()
     expect(within(region).getByRole('heading', { name: 'Napomena nastavnika' })).toBeInTheDocument()
+    expect(within(region).queryByText('Nastavnik')).not.toBeInTheDocument()
+    expect(within(region).queryByText('Telefon')).not.toBeInTheDocument()
+    expect(within(region).queryByText('Mesto')).not.toBeInTheDocument()
+    expect(within(region).queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('closes it again on a second click', async () => {
@@ -146,22 +143,6 @@ describe('the list of lessons', () => {
       expect(plain.querySelector('[aria-expanded]')).toBeNull()
     }
     expect(rows[2]).toHaveTextContent(formatDay(at(-120)))
-  })
-
-  it('leaves out the phone line when the teacher has no number', async () => {
-    renderStudent(PATH, { api: createFakeStudentApi({ phones: {} }) })
-    await open(30, 31)
-    expect(await screen.findByText('Ana Nikolić')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /^\+/ })).not.toBeInTheDocument()
-  })
-
-  it('says who taught when the name is not shown by the database', async () => {
-    const api = createFakeStudentApi({
-      lessons: [lessonOf({ id: 'x', teacherName: null, start: at(30), end: at(31) })],
-    })
-    renderStudent(PATH, { api })
-    await open(30, 31)
-    expect(await screen.findByText('Nastavnik nije poznat')).toBeInTheDocument()
   })
 })
 
