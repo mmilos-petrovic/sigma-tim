@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { openMenu } from './test/menu'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AdminApiProvider } from './admin/AdminApiProvider'
@@ -349,7 +350,8 @@ describe('layout', () => {
     renderApp(api, '/ucenik')
     const header = within(await screen.findByRole('banner'))
     expect(header.getByText('Sava Osoba')).toBeInTheDocument()
-    await userEvent.click(header.getByRole('button', { name: 'Odjavi se' }))
+    const menu = await openMenu()
+    await userEvent.click(menu.getByRole('button', { name: 'Odjavi se' }))
     expect(api.signOut).toHaveBeenCalled()
   })
 
@@ -386,7 +388,7 @@ describe('layout', () => {
   it('has a house next to the name of the school in the header of a student, back to the front page', async () => {
     renderApp(signedInAs(personas.student), '/ucenik')
     const header = within(await screen.findByRole('banner'))
-    expect(header.getByRole('link', { name: 'Sigma Tim' })).toHaveAttribute('href', '/ucenik')
+    expect(header.getByRole('link', { name: 'Moji časovi' })).toHaveAttribute('href', '/ucenik')
     expect(header.getByRole('link', { name: 'Početna strana' })).toHaveAttribute('href', '/')
   })
 
@@ -396,14 +398,39 @@ describe('layout', () => {
     expect(header.queryByRole('link', { name: 'Početna strana' })).not.toBeInTheDocument()
   })
 
-  it('keeps the name of the school in the header of a student, with icons instead of words', async () => {
+  it('keeps the header of a student short: the name of the screen and one menu, with an icon and words for each item', async () => {
     renderApp(signedInAs(personas.student), '/ucenik')
     const header = within(await screen.findByRole('banner'))
-    expect(header.getByText('Sigma Tim')).toBeInTheDocument()
-    const signOut = header.getByRole('button', { name: 'Odjavi se' })
-    expect(signOut).toHaveTextContent('')
-    expect(signOut).toHaveAttribute('title', 'Odjavi se')
-    expect(signOut.querySelector('svg')).not.toBeNull()
+    expect(header.getByText('Moji časovi')).toBeInTheDocument()
+    expect(header.queryByText('Sigma Tim')).not.toBeInTheDocument()
+    // nothing but the menu button is in the header, and the menu is closed
+    expect(header.queryByRole('button', { name: 'Odjavi se' })).not.toBeInTheDocument()
+    expect(header.queryByRole('link', { name: 'Podešavanja' })).not.toBeInTheDocument()
+
+    const menu = await openMenu()
+    const items = [
+      menu.getByRole('link', { name: 'Nova prijava za čas' }),
+      menu.getByRole('link', { name: 'Podešavanja' }),
+      menu.getByRole('button', { name: 'Odjavi se' }),
+    ]
+    expect(items[0]).toHaveAttribute('href', '/ucenik/prijava')
+    expect(items[1]).toHaveAttribute('href', '/ucenik/podesavanja')
+    for (const item of items) expect(item.querySelector('svg')).not.toBeNull()
+  })
+
+  it('closes the menu with Escape, with a click outside it and with a click on an item', async () => {
+    renderApp(signedInAs(personas.student), '/ucenik')
+    await openMenu()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('navigation', { name: 'Meni' })).not.toBeInTheDocument()
+
+    await openMenu()
+    await userEvent.click(await screen.findByRole('heading', { name: 'Moji časovi', level: 1 }))
+    expect(screen.queryByRole('navigation', { name: 'Meni' })).not.toBeInTheDocument()
+
+    const menu = await openMenu()
+    await userEvent.click(menu.getByRole('link', { name: 'Podešavanja' }))
+    expect(screen.queryByRole('navigation', { name: 'Meni' })).not.toBeInTheDocument()
   })
 
   it('has no switch for an account with a single context', async () => {

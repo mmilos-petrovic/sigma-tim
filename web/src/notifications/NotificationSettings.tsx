@@ -80,12 +80,23 @@ export function NotificationSettings() {
 export function NotificationsButton({
   onOpen,
   iconOnly = false,
+  menuItem = false,
 }: {
   onOpen: () => void
   iconOnly?: boolean
+  /** An item of the menu in the header: the bell and the words next to it. */
+  menuItem?: boolean
 }) {
   const device = usePushDevice()
   if (!device || device.status === 'unconfigured') return null
+  if (menuItem) {
+    return (
+      <button type="button" className="menu__item" onClick={onOpen}>
+        <BellIcon />
+        Uključi / isključi obaveštenja
+      </button>
+    )
+  }
   return (
     <button
       type="button"

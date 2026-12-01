@@ -206,6 +206,7 @@ function CvForm({ saved }: { saved: MyCv | null }) {
         <label className="field">
           <span>Kratak opis</span>
           <textarea
+            spellCheck={false}
             value={draft.about}
             maxLength={CV_LIMITS.about}
             rows={6}
@@ -266,6 +267,7 @@ function CvForm({ saved }: { saved: MyCv | null }) {
             <label className="field">
               <span>Opis</span>
               <textarea
+                spellCheck={false}
                 value={row.value.description}
                 maxLength={CV_LIMITS.description}
                 rows={3}

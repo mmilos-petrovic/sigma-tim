@@ -9,7 +9,8 @@ import {
   type Context,
   type MyRoles,
 } from '../auth/roles'
-import { GearIcon, HomeIcon, SignOutIcon } from './icons'
+import { HeaderMenu } from './HeaderMenu'
+import { GearIcon, HomeIcon, PlusIcon, SignOutIcon } from './icons'
 import { ShellFooterSlot } from './shellFooterSlot'
 import { NotificationsButton, NotificationsDialog } from '../notifications/NotificationSettings'
 import { PushDevice, usePushApi } from '../notifications/PushDevice'
@@ -41,7 +42,7 @@ export function AppShell({
   contexts,
   roles,
   nav,
-  actions,
+  requests,
   children,
 }: {
   context: Context
@@ -49,8 +50,11 @@ export function AppShell({
   roles: MyRoles
   /** The sections of this context; a single link to its home when omitted. */
   nav?: NavItem[]
-  /** Buttons of this context in the header, before the settings (a student's sign-up for lessons). */
-  actions?: ReactNode
+  /**
+   * A student's and a parent's way to ask for lessons, in the menu of the header; `offers` is how many of their requests have
+   * an offer to accept. Left out, there is no such item.
+   */
+  requests?: { offers: number }
   children: ReactNode
 }) {
   const { signOut } = useAuth()
@@ -86,8 +90,9 @@ export function AppShell({
                 >
                   <HomeIcon />
                 </Link>
+                {/* the name of the screen, not of the school: the front page is the house on the left */}
                 <Link className="shell__brand" to={homePath(context)}>
-                  Sigma Tim
+                  {CONTEXT_LABEL[context]}
                 </Link>
               </div>
             )}
@@ -108,28 +113,44 @@ export function AppShell({
               <span className="shell__name">
                 {roles.firstName} {roles.lastName}
               </span>
-              <NotificationsButton iconOnly onOpen={() => setNotificationsOpen(true)} />
-              {actions}
-              {!compact && (
-                // the profile of a student or a parent: the place to change it
-                <Link
-                  className="button button--secondary button--icon"
-                  to={`${homePath(context)}/podesavanja`}
-                  aria-label="Podešavanja"
-                  title="Podešavanja"
-                >
-                  <GearIcon />
-                </Link>
+              {compact ? (
+                <>
+                  <NotificationsButton iconOnly onOpen={() => setNotificationsOpen(true)} />
+                  <button
+                    type="button"
+                    className="button button--secondary button--icon"
+                    aria-label="Odjavi se"
+                    title="Odjavi se"
+                    onClick={() => void leave()}
+                  >
+                    <SignOutIcon />
+                  </button>
+                </>
+              ) : (
+                // a student and a parent use a phone: everything but the name goes into one menu, so the header stays one line
+                <HeaderMenu dot={(requests?.offers ?? 0) > 0}>
+                  {requests && (
+                    <Link className="menu__item" to={`${homePath(context)}/prijava`}>
+                      <PlusIcon />
+                      Nova prijava za čas
+                      {requests.offers > 0 && (
+                        <span className="menu__count" aria-label={`ponude: ${requests.offers}`}>
+                          {requests.offers}
+                        </span>
+                      )}
+                    </Link>
+                  )}
+                  <Link className="menu__item" to={`${homePath(context)}/podesavanja`}>
+                    <GearIcon />
+                    Podešavanja
+                  </Link>
+                  <NotificationsButton menuItem onOpen={() => setNotificationsOpen(true)} />
+                  <button type="button" className="menu__item" onClick={() => void leave()}>
+                    <SignOutIcon />
+                    Odjavi se
+                  </button>
+                </HeaderMenu>
               )}
-              <button
-                type="button"
-                className="button button--secondary button--icon"
-                aria-label="Odjavi se"
-                title="Odjavi se"
-                onClick={() => void leave()}
-              >
-                <SignOutIcon />
-              </button>
             </div>
           </header>
 
