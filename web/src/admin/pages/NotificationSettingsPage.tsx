@@ -308,7 +308,19 @@ function Log() {
     }
   }
 
-  const rows = log.data?.pages.flat() ?? []
+  // one page at a time; the pages already fetched are kept, so going back to a newer one costs nothing
+  const [pageIndex, setPageIndex] = useState(0)
+  const pages = log.data?.pages ?? []
+  const rows = pages[Math.min(pageIndex, Math.max(pages.length - 1, 0))] ?? []
+  const hasOlder = pageIndex < pages.length - 1 || log.hasNextPage
+  const older = async () => {
+    if (pageIndex >= pages.length - 1) {
+      const next = await log.fetchNextPage()
+      // the log ended exactly on a full page: there is nothing older to show
+      if (!next.data?.pages[pageIndex + 1]?.length) return
+    }
+    setPageIndex((index) => index + 1)
+  }
   return (
     <section className="panel" aria-label="Dnevnik obaveštenja">
       <h2>Dnevnik obaveštenja</h2>
@@ -319,7 +331,10 @@ function Log() {
         <span>Stanje</span>
         <select
           value={state ?? ''}
-          onChange={(event) => setState((event.target.value || null) as NotificationState | null)}
+          onChange={(event) => {
+            setState((event.target.value || null) as NotificationState | null)
+            setPageIndex(0)
+          }}
         >
           <option value="">Sva stanja</option>
           {NOTIFICATION_STATES.map((value) => (
@@ -345,7 +360,7 @@ function Log() {
       ) : (
         <>
           <div className="table-scroll">
-            <table className="table">
+            <table className="table table--wide">
               <thead>
                 <tr>
                   <th>Nastalo</th>
@@ -387,17 +402,26 @@ function Log() {
               </tbody>
             </table>
           </div>
-          {log.hasNextPage && (
-            <div className="actions">
+          {(pageIndex > 0 || hasOlder) && (
+            <nav className="pager" aria-label="Strane dnevnika">
               <button
                 type="button"
                 className="button button--secondary"
-                disabled={log.isFetchingNextPage}
-                onClick={() => void log.fetchNextPage()}
+                disabled={pageIndex === 0}
+                onClick={() => setPageIndex((index) => index - 1)}
               >
-                Prikaži starija
+                Novija
               </button>
-            </div>
+              <span aria-live="polite">Strana {pageIndex + 1}</span>
+              <button
+                type="button"
+                className="button button--secondary"
+                disabled={!hasOlder || log.isFetchingNextPage}
+                onClick={() => void older()}
+              >
+                Starija
+              </button>
+            </nav>
           )}
         </>
       )}

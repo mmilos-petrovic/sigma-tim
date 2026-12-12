@@ -235,7 +235,7 @@ describe('the profile afterwards', () => {
     const form = within(await screen.findByRole('form', { name: 'Profil' }))
     expect(form.getByLabelText('Telefon (nije obavezno)')).toHaveValue('064 1234 567')
     expect(form.getByLabelText('Deo grada (nije obavezno)')).toHaveValue('Zemun')
-    expect(form.getByLabelText(/Kako ide u školi/)).toHaveValue('Treba pomoć iz matematike.')
+    expect(form.getByLabelText(/Reci nešto o sebi/)).toHaveValue('Treba pomoć iz matematike.')
     // the policy was accepted once
     expect(form.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(form.getByRole('button', { name: 'Sačuvaj izmene' })).toBeInTheDocument()

@@ -10,9 +10,7 @@ export function profileProblem(values: {
   consent: boolean
   needsConsent: boolean
 }): string | null {
-  if (values.firstName.trim() === '' || values.lastName.trim() === '') {
-    return 'Upišite ime i prezime učenika.'
-  }
+  if (values.firstName.trim() === '') return 'Upišite ime učenika.'
   const phone = phoneProblem(values.phone, true)
   if (phone) return phone
   if (values.school.trim() === '') return 'Upišite školu.'

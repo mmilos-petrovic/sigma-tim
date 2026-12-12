@@ -112,7 +112,7 @@ export function LessonsPanel() {
                 )}
               </p>
             ) : (
-              <ul className="lessons" aria-label="Predstojeći časovi">
+              <ul className="lessons lessons--upcoming" aria-label="Predstojeći časovi">
                 {lessons.map(row)}
               </ul>
             )

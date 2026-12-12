@@ -23,6 +23,17 @@
   opacity: 0.85;
 }
 
+.cal-day.cal-day--wide strong {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+
+.cal-day.cal-day--wide span {
+  font-size: 1.5rem;
+  font-weight: 700;
+  opacity: 1;
+}
+
 .cal-item {
   color: #ffffff;
   font-size: 0.8rem;

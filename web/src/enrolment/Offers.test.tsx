@@ -105,9 +105,7 @@ describe('choosing a teacher', () => {
     const { enrolmentApi } = await open(ready())
     await userEvent.click(screen.getByRole('button', { name: 'Prihvati ponudu: Ana Anić' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Prihvatanje ponude' }))
-    expect(
-      dialog.getByText(/Ostale ponude se zatvaraju, a drugi nastavnici ne dobijaju obaveštenje/),
-    ).toBeInTheDocument()
+    expect(dialog.getByText(/Ostale ponude se zatvaraju\./)).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('button', { name: 'Odustani' }))
     expect(enrolmentApi.chooseTeacher).not.toHaveBeenCalled()
   })

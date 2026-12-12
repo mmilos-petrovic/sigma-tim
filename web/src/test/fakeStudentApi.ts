@@ -286,7 +286,7 @@ export function createFakeStudentApi(initial: Partial<FakeStudentState> = {}): F
       for (const person of input.people) {
         if (!profile.people.some((known) => known.profileId === person.profileId))
           throw new AdminError('PT403', 'not allowed')
-        if (!person.firstName.trim() || !person.lastName.trim())
+        if (!person.firstName.trim())
           throw new AdminError('PT400', 'first and last name are required')
         if (!person.school.trim()) throw new AdminError('PT400', 'the school is required')
         if (!person.grade.trim()) throw new AdminError('PT400', 'the grade is required')

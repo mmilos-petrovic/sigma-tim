@@ -23,11 +23,17 @@ const fullName = (person: { firstName: string; lastName: string }) =>
 const orNull = (value: string) => value.trim() || null
 
 /** What is wrong with the name and email a teacher typed, or null. */
-function personProblem(email: string | null, firstName: string, lastName: string): string | null {
+function personProblem(
+  email: string | null,
+  firstName: string,
+  lastName: string,
+  lastNameRequired = true,
+): string | null {
   if (email !== null && !EMAIL_FORMAT.test(normalizeEmail(email))) {
     return 'Email adresa nije ispravna.'
   }
-  if (!firstName.trim() || !lastName.trim()) return 'Ime i prezime su obavezni.'
+  if (!firstName.trim()) return 'Ime je obavezno.'
+  if (lastNameRequired && !lastName.trim()) return 'Ime i prezime su obavezni.'
   return null
 }
 
@@ -81,7 +87,7 @@ function AddStudentDialog({ students, onClose, onDone }: DialogProps & { student
       onClose={onClose}
       validate={() => {
         const problem =
-          personProblem(email, firstName, lastName) ??
+          personProblem(email, firstName, lastName, false) ??
           phoneProblem(phone, unassigned) ??
           gradeProblem(grade) ??
           (unassigned && !school.trim() ? 'Upišite školu.' : null) ??
@@ -131,7 +137,12 @@ function AddStudentDialog({ students, onClose, onDone }: DialogProps & { student
         maxLength={254}
       />
       <Field label="Ime" value={firstName} onChange={setFirstName} maxLength={100} />
-      <Field label="Prezime" value={lastName} onChange={setLastName} maxLength={100} />
+      <Field
+        label="Prezime (nije obavezno)"
+        value={lastName}
+        onChange={setLastName}
+        maxLength={100}
+      />
       <Field label="Škola" value={school} onChange={setSchool} maxLength={200} />
       <Field label="Razred" value={grade} onChange={setGrade} maxLength={2} />
       <Field
@@ -245,7 +256,7 @@ function EditStudentDialog({
       submitLabel="Sačuvaj"
       onClose={onClose}
       validate={() =>
-        personProblem(email, firstName, lastName) ??
+        personProblem(email, firstName, lastName, false) ??
         phoneProblem(phone, false) ??
         gradeProblem(grade, student.grade)
       }
@@ -294,7 +305,12 @@ function EditStudentDialog({
       }}
     >
       <Field label="Ime" value={firstName} onChange={setFirstName} maxLength={100} />
-      <Field label="Prezime" value={lastName} onChange={setLastName} maxLength={100} />
+      <Field
+        label="Prezime (nije obavezno)"
+        value={lastName}
+        onChange={setLastName}
+        maxLength={100}
+      />
       <Field label="Email adresa" type="email" value={email} onChange={setEmail} maxLength={254} />
       {emailChanged && (
         <p className="notice notice--locked">
@@ -515,7 +531,7 @@ function StudentsTable({
   onDialog: (dialog: Shown) => void
 }) {
   return (
-    <table className="table table--stack students-table">
+    <table className="table table--wide table--stack students-table">
       <thead>
         <tr>
           <th>Učenik</th>

@@ -144,7 +144,7 @@ export function SubjectsPage() {
           rows.length === 0 ? (
             <p className="empty-note">Još nema predmeta. Dodajte prvi.</p>
           ) : (
-            <table className="table">
+            <table className="table table--wide">
               <thead>
                 <tr>
                   <th>Naziv</th>

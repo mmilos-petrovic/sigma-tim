@@ -117,7 +117,7 @@ export function ProfileEditor({
             onChange={(firstName) => change(person.profileId, { firstName })}
           />
           <Field
-            label="Prezime"
+            label={person.self && profile.isParent ? 'Prezime' : 'Prezime (nije obavezno)'}
             value={person.lastName}
             maxLength={PROFILE_LIMITS.name}
             onChange={(lastName) => change(person.profileId, { lastName })}
@@ -168,7 +168,9 @@ export function ProfileEditor({
             onChange={(cityPart) => change(person.profileId, { cityPart })}
           />
           <label className="field">
-            <span>Kako ide u školi i šta treba da se savlada (nije obavezno)</span>
+            <span>
+              Reci nešto o sebi. Koja je trenutna ocena, koju ocenu želiš i sl. (nije obavezno).
+            </span>
             <textarea
               spellCheck={false}
               value={person.situation}

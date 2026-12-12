@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { explainError } from '../../admin/errors'
+import { useAuth } from '../../auth/AuthProvider'
 import { homePath } from '../../auth/roles'
 import { Field, FormDialog } from '../../components/FormDialog'
 import { Loaded, Notice, PageHeader } from '../../components/Loaded'
@@ -112,18 +113,53 @@ function ChosenSection({ onNotice }: { onNotice: (message: string) => void }) {
   )
 }
 
+/** The administrator takes a request out of the list: it is turned down, and the student (if there is one) stays. */
+function RemoveDialog({
+  row,
+  onClose,
+  onDone,
+}: {
+  row: PoolRow
+  onClose: () => void
+  onDone: (message: string) => void
+}) {
+  const api = useEnrolmentApi()
+  const refresh = useRefreshEnrolment()
+  return (
+    <FormDialog
+      title="Uklanjanje prijave"
+      action="rejectEnrolment"
+      submitLabel="Ukloni"
+      onClose={onClose}
+      onSubmit={async () => {
+        await api.reject(row.requestId)
+        await refresh()
+        onDone(`Prijava učenika ${fullName(row)} je uklonjena sa spiska.`)
+      }}
+    >
+      <p>
+        Ukloniti prijavu učenika <strong>{fullName(row)}</strong> sa spiska neraspoređenih? Ponude
+        nastavnika se brišu, a učenik ne dobija obaveštenje.
+      </p>
+    </FormDialog>
+  )
+}
+
 function PoolCard({
   row,
   canOffer,
   busy,
   onOffer,
   onWithdraw,
+  onRemove,
 }: {
   row: PoolRow
   canOffer: boolean
   busy: boolean
   onOffer: () => void
   onWithdraw: () => void
+  /** Only for an administrator. */
+  onRemove?: () => void
 }) {
   const note = SOURCE_NOTE[row.source]
   return (
@@ -199,6 +235,17 @@ function PoolCard({
             Ponudi se
           </button>
         )}
+        {onRemove && (
+          <button
+            type="button"
+            className="button button--secondary button--small"
+            aria-label={`Ukloni prijavu: ${fullName(row)}`}
+            disabled={busy}
+            onClick={onRemove}
+          >
+            Ukloni prijavu
+          </button>
+        )}
       </div>
     </article>
   )
@@ -213,6 +260,9 @@ export function PoolPage() {
   const refresh = useRefreshEnrolment()
   const pool = usePool()
   const cv = useMyCv()
+  const { state: auth } = useAuth()
+  const isAdmin = auth.status === 'ready' && auth.roles?.isAdmin === true
+  const [removing, setRemoving] = useState<PoolRow | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -279,12 +329,24 @@ export function PoolPage() {
                   onWithdraw={() =>
                     void act(row, () => api.withdrawOffer(row.requestId), 'withdrawOffer')
                   }
+                  onRemove={isAdmin ? () => setRemoving(row) : undefined}
                 />
               ))}
             </div>
           )
         }
       </Loaded>
+
+      {removing && (
+        <RemoveDialog
+          row={removing}
+          onClose={() => setRemoving(null)}
+          onDone={(message) => {
+            setRemoving(null)
+            setNotice(message)
+          }}
+        />
+      )}
     </>
   )
 }

@@ -51,7 +51,7 @@ export function ParentsPage() {
                 <p className="empty-note">Nema roditelja koji odgovaraju pretrazi.</p>
               ) : (
                 <div className="table-scroll">
-                  <table className="table">
+                  <table className="table table--wide">
                     <thead>
                       <tr>
                         <th>Roditelj</th>
