@@ -58,7 +58,7 @@ export function explainError(error: unknown, action: ActionKey): string {
         return 'Prijava više ne postoji ili je već obrađena. Osvežite stranicu.'
       }
       if (action === 'rejectEnrolment') {
-        return 'Prijava ne može da se odbije: ne postoji, ili učenik već ima svoj zapis.'
+        return 'Prijava ne postoji ili je već obrađena. Osvežite stranicu.'
       }
       if (action === 'assignEnrolment') return 'Prijava više ne postoji. Osvežite stranicu.'
       return 'Podatak više ne postoji. Osvežite stranicu.'

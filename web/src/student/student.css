@@ -89,6 +89,15 @@
   border-radius: var(--radius);
 }
 
+/* The cards of the lessons to come are green. There is no green for the dark theme (yet): it keeps the ordinary cards. */
+@media (not (prefers-color-scheme: dark)) {
+  .lessons--upcoming .lesson {
+    background: #b9f2a5;
+    border: 1px solid #40931b;
+    border-radius: var(--radius);
+  }
+}
+
 .lesson__head {
   display: grid;
   gap: 0.15rem;

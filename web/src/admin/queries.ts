@@ -48,7 +48,7 @@ export function useNotificationHealth() {
   })
 }
 
-/** The log, a page at a time, newest first; `Prikaži starija` asks for the next page. */
+/** The log, a page at a time, newest first; `Starija` of the pager asks for the next page. */
 export function useNotificationLog(state: NotificationState | null) {
   const api = useAdminApi()
   return useInfiniteQuery({

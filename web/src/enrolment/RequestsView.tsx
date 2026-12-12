@@ -81,8 +81,7 @@ function ChooseDialog({
       }}
     >
       <p>
-        Prihvatiti ponudu nastavnika <strong>{fullName(offer)}</strong>? Ostale ponude se zatvaraju,
-        a drugi nastavnici ne dobijaju obaveštenje.
+        Prihvatiti ponudu nastavnika <strong>{fullName(offer)}</strong>? Ostale ponude se zatvaraju.
       </p>
     </FormDialog>
   )

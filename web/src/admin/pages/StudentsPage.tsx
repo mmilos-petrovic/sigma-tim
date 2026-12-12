@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { DeleteStudentDialog } from '../../components/DeleteStudentDialog'
 import { Field } from '../../components/FormDialog'
 import { Loaded, Notice, PageHeader } from '../../components/Loaded'
 import { formatDate } from '../../lib/dateField'
@@ -8,9 +7,8 @@ import { useAdminApi } from '../AdminApiProvider'
 import type { AdminStudentRow } from '../adminApi'
 import { ErasePersonDialog } from '../ErasePersonDialog'
 import { useRefresh, useStudentList } from '../queries'
-import { groupStudents, matchesPerson, NO_TEACHER, type PersonRow } from '../studentsList'
+import { groupStudents, matchesPerson, type PersonRow } from '../studentsList'
 
-const teacherLabel = (record: AdminStudentRow) => record.teacherName ?? NO_TEACHER
 const fullName = (person: PersonRow) => `${person.firstName} ${person.lastName}`
 const sum = (records: AdminStudentRow[], count: (record: AdminStudentRow) => number) =>
   records.reduce((total, record) => total + count(record), 0)
@@ -24,9 +22,6 @@ export function StudentsPage() {
   const refresh = useRefresh()
   const students = useStudentList()
   const [query, setQuery] = useState('')
-  const [deleting, setDeleting] = useState<{ person: PersonRow; record: AdminStudentRow } | null>(
-    null,
-  )
   const [erasing, setErasing] = useState<PersonRow | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -57,7 +52,7 @@ export function StudentsPage() {
                 <p className="empty-note">Nema učenika koji odgovaraju pretrazi.</p>
               ) : (
                 <div className="table-scroll">
-                  <table className="table">
+                  <table className="table table--wide">
                     <thead>
                       <tr>
                         <th>Učenik</th>
@@ -94,28 +89,13 @@ export function StudentsPage() {
                             )}
                           </td>
                           <td className="table__actions">
-                            {person.records
-                              .filter((record) => record.heldLessons === 0)
-                              .map((record) => (
-                                <button
-                                  key={record.studentId}
-                                  type="button"
-                                  className="button button--small button--secondary"
-                                  aria-label={`Obriši učenika ${fullName(person)} (${teacherLabel(record)})`}
-                                  onClick={() => setDeleting({ person, record })}
-                                >
-                                  {person.records.length > 1
-                                    ? `Obriši (${teacherLabel(record)})`
-                                    : 'Obriši'}
-                                </button>
-                              ))}
                             <button
                               type="button"
                               className="button button--small button--secondary"
                               aria-label={`Obriši na zahtev učenika ${fullName(person)}`}
                               onClick={() => setErasing(person)}
                             >
-                              Briši na zahtev
+                              Obriši
                             </button>
                           </td>
                         </tr>
@@ -128,26 +108,6 @@ export function StudentsPage() {
           )
         }}
       </Loaded>
-
-      {deleting && (
-        <DeleteStudentDialog
-          name={
-            deleting.person.records.length > 1
-              ? `${fullName(deleting.person)} (${teacherLabel(deleting.record)})`
-              : fullName(deleting.person)
-          }
-          upcoming={deleting.record.upcomingLessons}
-          onDelete={async () => {
-            await api.deleteStudent(deleting.record.studentId)
-            await refresh()
-          }}
-          onClose={() => setDeleting(null)}
-          onDone={(message) => {
-            setDeleting(null)
-            setNotice(message)
-          }}
-        />
-      )}
 
       {erasing && (
         <ErasePersonDialog

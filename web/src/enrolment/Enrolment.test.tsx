@@ -157,7 +157,7 @@ describe('the profile', () => {
   it('starts with the name of the Google account for a student, and with nothing for a parent', async () => {
     await open()
     expect(screen.getByLabelText('Ime učenika')).toHaveValue('Luka')
-    expect(screen.getByLabelText('Prezime učenika')).toHaveValue('Lukić')
+    expect(screen.getByLabelText(/^Prezime učenika/)).toHaveValue('Lukić')
   })
 
   it("leaves the child's name empty for a parent", async () => {
@@ -166,14 +166,14 @@ describe('the profile', () => {
       screen.getByText('Dobrodošli u Sigma Tim! Popunite prijavu da bi dete videli nastavnici.'),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Ime učenika')).toHaveValue('')
-    expect(screen.getByLabelText('Prezime učenika')).toHaveValue('')
+    expect(screen.getByLabelText(/^Prezime učenika/)).toHaveValue('')
   })
 
   it('asks for what is missing, one thing at a time, and sends nothing', async () => {
     const { enrolment } = await open()
     await userEvent.clear(screen.getByLabelText('Ime učenika'))
     await save()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Upišite ime i prezime učenika.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Upišite ime učenika.')
     await userEvent.type(screen.getByLabelText('Ime učenika'), 'Luka')
 
     await save()
@@ -201,7 +201,7 @@ describe('the profile', () => {
     await fillAll()
     await fill('Nastavnik koji ti predaje u školi (nije obavezno)', '  Jelena Marić ')
     await fill('Deo grada (nije obavezno)', '  Centar ')
-    await fill('Kako ide u školi i šta želiš da savladaš (nije obavezno)', 'Treba mi pomoć')
+    await fill('Reci nešto o sebi. Koja je trenutna ocena, koju ocenu želiš i sl. (nije obavezno).', 'Treba mi pomoć')
     await userEvent.click(screen.getByRole('checkbox', { name: /Prihvatam politiku privatnosti/ }))
     await save()
     expect(enrolment.completeProfile).toHaveBeenCalledWith('req-1', {

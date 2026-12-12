@@ -25,7 +25,9 @@ export function profileProblem(
   if (own) return own
   for (const person of people) {
     const who = person.self ? '' : ` (${person.firstName.trim() || 'dete'})`
-    if (!person.firstName.trim() || !person.lastName.trim()) return `Upišite ime i prezime${who}.`
+    if (!person.firstName.trim()) return `Upišite ime${who}.`
+    // only a parent has to give a last name: a student may have none
+    if (person.self && isParent && !person.lastName.trim()) return `Upišite prezime${who}.`
     if (!person.school.trim()) return `Upišite školu${who}.`
     if (!person.grade.trim()) return `Upišite razred${who}.`
     if (!person.self) {

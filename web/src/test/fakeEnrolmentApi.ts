@@ -293,6 +293,7 @@ export function createFakeEnrolmentApi(
       patchAll(requestId, { state: 'open' })
     }),
     reject: vi.fn(async (requestId) => {
+      state.pool = state.pool.filter((row) => row.requestId !== requestId)
       patchAll(requestId, { state: 'rejected' })
     }),
     assign: vi.fn(async (requestId, teacherId, childEmail) => {

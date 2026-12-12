@@ -7,7 +7,7 @@ import '@fullcalendar/react/themes/classic/theme.css'
 import '@fullcalendar/react/themes/classic/palette.css'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { schoolDayStart, SCHOOL_TIME_ZONE } from '../schoolDay'
-import { dayHeaderParts } from './dayHeader'
+import { dayHeaderLong, dayHeaderParts } from './dayHeader'
 import { toEventInput } from './eventInput'
 import type { CalendarItem } from './items'
 import { srLatn } from './locale'
@@ -110,20 +110,27 @@ export function WeekCalendar({
           [PHONE_VIEWS[4]]: { type: 'timeGrid', dayCount: 4, dateIncrement: { days: 4 } },
           [PHONE_VIEWS[1]]: { type: 'timeGrid', dayCount: 1, dateIncrement: { days: 1 } },
         }}
-        // the day columns of four days are too narrow for the default text: the letter of the day and the date, two lines
-        dayHeaderContent={
-          phone && days === 4
-            ? (info) => {
-                const { weekday, date } = dayHeaderParts(info.date)
-                return (
-                  <div className="cal-day">
-                    <strong>{weekday}</strong>
-                    <span>{date}</span>
-                  </div>
-                )
-              }
-            : undefined
-        }
+        // the day columns of four days are too narrow for the default text: the letter of the day and the date, two lines; a wide
+        // screen has room to write the whole day large
+        dayHeaderContent={(info) => {
+          if (phone && days === 1) return info.text
+          if (phone) {
+            const { weekday, date } = dayHeaderParts(info.date)
+            return (
+              <div className="cal-day">
+                <strong>{weekday}</strong>
+                <span>{date}</span>
+              </div>
+            )
+          }
+          const { weekday, date } = dayHeaderLong(info.date)
+          return (
+            <div className="cal-day cal-day--wide">
+              <strong>{weekday}</strong>
+              <span>{date}</span>
+            </div>
+          )
+        }}
         // one day has room for the whole date
         dayHeaderFormat={
           phone && days === 1 ? { weekday: 'long', day: 'numeric', month: 'long' } : undefined
@@ -152,7 +159,8 @@ export function WeekCalendar({
         snapDuration={QUARTER}
         slotMinTime={FIRST_HOUR}
         slotMaxTime={LAST_HOUR}
-        scrollTime="07:00:00"
+        // the lessons are in the afternoon: the week opens scrolled down to them
+        scrollTime="13:00:00"
         expandRows
         slotEventOverlap={false}
         editable

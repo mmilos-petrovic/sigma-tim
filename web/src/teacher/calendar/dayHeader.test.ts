@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayHeaderParts } from './dayHeader'
+import { dayHeaderLong, dayHeaderParts } from './dayHeader'
 
 describe('dayHeaderParts', () => {
   // a day starts at midnight on the Belgrade clock, which is 23:00 (winter) or 22:00 (summer) UTC the day before
@@ -21,5 +21,18 @@ describe('dayHeaderParts', () => {
       const { weekday } = dayHeaderParts(new Date(Date.UTC(2026, 10, 1 + day, 23)))
       expect(weekday).toMatch(/^[A-ZČĆŠŽĐ]{3}$/)
     }
+  })
+})
+
+describe('dayHeaderLong', () => {
+  it('writes the whole weekday and the date without the closing dot', () => {
+    expect(dayHeaderLong(new Date('2026-12-06T23:00:00Z'))).toEqual({
+      weekday: 'PONEDELJAK',
+      date: '7. 12',
+    })
+    expect(dayHeaderLong(new Date('2026-12-09T23:00:00Z'))).toEqual({
+      weekday: 'ČETVRTAK',
+      date: '10. 12',
+    })
   })
 })

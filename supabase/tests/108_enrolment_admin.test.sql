@@ -1,6 +1,6 @@
 -- Enrolment, part 3: the administrator (settings, list, assigning, rejecting), and students a teacher adds to the pool.
 begin;
-select plan(49);
+select plan(50);
 
 select tests.seed_basic();
 select tests.mkoutsider('o2');
@@ -147,7 +147,11 @@ select throws_ok(format($$ select public.offer_enrolment(%L) $$, tests.id('req:p
 select tests.logout();
 
 select tests.login_as('admin');
-select throws_ok(format($$ select public.reject_enrolment(%L) $$, tests.id('req:pool1')), 'PT404', null, 'a request of a student who has a record cannot be rejected');
+savepoint reject_pool;
+select lives_ok(format($$ select public.reject_enrolment(%L) $$, tests.id('req:pool1')), 'a request of a student who has a record can be rejected too');
+select tests.logout();
+select is((select status::text from public.enrolment_requests where id = tests.id('req:pool1')), 'rejected', 'and it leaves the pool');
+rollback to savepoint reject_pool;
 select tests.logout();
 
 -- the student and their parents are told about offers

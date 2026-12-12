@@ -1,7 +1,7 @@
 -- A teacher corrects the names of their students and of those students' parents (never an email), and unlinks a
 -- parent who was added by mistake. A wrong parent email is fixed by removing that parent and adding the right one.
 begin;
-select plan(54);
+select plan(56);
 
 select tests.seed_basic();
 -- tc is a teacher and, as a private person, also a student of ta
@@ -33,11 +33,13 @@ select throws_ok($$ select public.rename_person(tests.id('p:boss'), 'X', 'Y') $$
 select throws_ok($$ select public.rename_person(tests.id('p:ta'), 'X', 'Y') $$, 'PT403', null, 'not themselves (that is done on the profile)');
 select throws_ok($$ select public.rename_person(gen_random_uuid(), 'X', 'Y') $$, 'PT403', null, 'an unknown person looks the same as a forbidden one');
 select throws_ok($$ select public.rename_person(tests.id('p:s1'), '   ', 'Y') $$, 'PT400', null, 'a first name is required');
-select throws_ok($$ select public.rename_person(tests.id('p:s1'), 'X', '') $$, 'PT400', null, 'and a last name');
+select throws_ok($$ select public.rename_person(tests.id('p:p1'), 'X', '') $$, 'PT400', null, 'and a last name, except for a student');
 select throws_ok($$ select public.rename_person(tests.id('p:s1'), null, 'Y') $$, 'PT400', null, 'null is not a name');
 select throws_ok($$ select public.rename_person(tests.id('p:s1'), repeat('x', 101), 'Y') $$, 'PT400', null, 'names have a limit');
 select throws_ok($$ select public.rename_person(tests.id('p:s1'), 'X', repeat('y', 101)) $$, 'PT400', null, 'and so does the last name');
 select is((select first_name from public.profiles where id = tests.id('p:s1')), 'Petar', 'none of the refused calls changed anything');
+select lives_ok($$ select public.rename_person(tests.id('p:s1'), 'Petar', '') $$, 'a student may have no last name');
+select is((select last_name from public.profiles where id = tests.id('p:s1')), '', 'and it is stored empty');
 
 select tests.login_as('tb');
 select lives_ok($$ select public.rename_person(tests.id('p:p1'), 'Marija', 'Marić-Ilić') $$, 'the other teacher sees the same parent and may rename too');

@@ -144,7 +144,7 @@ describe("the teacher's students", () => {
       const form = await open()
       await userEvent.type(form.getByLabelText(EMAIL), '  Sara.Nikolic@Example.test ')
       await userEvent.type(form.getByLabelText('Ime'), ' Sara ')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Nikolić')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Nikolić')
       await userEvent.type(form.getByLabelText('Škola'), 'OŠ Sveti Sava')
       await userEvent.type(form.getByLabelText('Razred'), '5')
       expect(form.queryByLabelText('Odeljenje')).not.toBeInTheDocument()
@@ -169,7 +169,7 @@ describe("the teacher's students", () => {
       const form = await open()
       await userEvent.type(form.getByLabelText(EMAIL), 'novi@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Novi')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Učenik')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Učenik')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       expect(teacherApi.addStudent).toHaveBeenCalledWith(
         expect.objectContaining({ school: null, grade: null, section: null }),
@@ -181,7 +181,7 @@ describe("the teacher's students", () => {
       const form = await open()
       await userEvent.type(form.getByLabelText(EMAIL), 'novi@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Novi')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Učenik')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Učenik')
       await userEvent.type(form.getByLabelText('Razred'), 'a7')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       expect(form.getByRole('alert')).toHaveTextContent('Razred je broj, na primer 7.')
@@ -194,7 +194,7 @@ describe("the teacher's students", () => {
       expect(form.getByLabelText('Telefon učenika (nije obavezan)')).toBeInTheDocument()
       await userEvent.type(form.getByLabelText(EMAIL), 'novi@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Novi')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Učenik')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Učenik')
       await userEvent.type(
         form.getByLabelText('Telefon učenika (nije obavezan)'),
         '00 381 65 111 2222',
@@ -212,7 +212,7 @@ describe("the teacher's students", () => {
       const form = await open()
       await userEvent.type(form.getByLabelText(EMAIL), 'novi@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Novi')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Učenik')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Učenik')
       await userEvent.type(
         form.getByLabelText('Telefon učenika (nije obavezan)'),
         '381 64 123 4567',
@@ -227,15 +227,15 @@ describe("the teacher's students", () => {
       const form = await open()
       await userEvent.type(form.getByLabelText(EMAIL), 'nije-email')
       await userEvent.type(form.getByLabelText('Ime'), 'Novi')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Učenik')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Učenik')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       expect(form.getByRole('alert')).toHaveTextContent('Email adresa nije ispravna.')
 
       await userEvent.clear(form.getByLabelText(EMAIL))
       await userEvent.type(form.getByLabelText(EMAIL), 'novi@example.test')
-      await userEvent.clear(form.getByLabelText('Prezime'))
+      await userEvent.clear(form.getByLabelText('Ime'))
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
-      expect(form.getByRole('alert')).toHaveTextContent('Ime i prezime su obavezni.')
+      expect(form.getByRole('alert')).toHaveTextContent('Ime je obavezno.')
       expect(teacherApi.addStudent).not.toHaveBeenCalled()
     })
 
@@ -244,7 +244,7 @@ describe("the teacher's students", () => {
       const form = await open()
       await userEvent.type(form.getByLabelText(EMAIL), 'luka.ilic@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Luka')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Ilić')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Ilić')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       expect(form.getByRole('alert')).toHaveTextContent('Ovaj učenik je već među vašim učenicima.')
       expect(teacherApi.addStudent).not.toHaveBeenCalled()
@@ -272,7 +272,7 @@ describe("the teacher's students", () => {
       const form = await inDialog('Novi roditelj')
       await userEvent.type(form.getByLabelText(EMAIL), 'Jelena.Ilic@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Jelena')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Ilić')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Ilić')
       await userEvent.type(form.getByLabelText('Telefon roditelja'), '+381 64 123 4567')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
 
@@ -303,7 +303,7 @@ describe("the teacher's students", () => {
       const form = await inDialog('Novi roditelj')
       await userEvent.type(form.getByLabelText(EMAIL), 'drugi@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Drugi')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Roditelj')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Roditelj')
       await userEvent.type(form.getByLabelText('Telefon roditelja'), '+381 64 123 4567')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       expect(teacherApi.addParent).toHaveBeenCalledWith(
@@ -328,7 +328,7 @@ describe("the teacher's students", () => {
       const form = await inDialog('Novi roditelj')
       await userEvent.type(form.getByLabelText(EMAIL), 'prvi@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Prvi')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Roditelj')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Roditelj')
       await userEvent.type(form.getByLabelText('Telefon roditelja'), '+381 64 123 4567')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       await waitFor(() =>
@@ -347,7 +347,7 @@ describe("the teacher's students", () => {
       const form = await inDialog('Novi roditelj')
       await userEvent.type(form.getByLabelText(EMAIL), 'jelena.ilic@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Jelena')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Ilić')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Ilić')
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       expect(form.getByRole('alert')).toHaveTextContent('Unesite broj telefona.')
 
@@ -364,7 +364,7 @@ describe("the teacher's students", () => {
       const form = await inDialog('Novi roditelj')
       await userEvent.type(form.getByLabelText(EMAIL), 'x@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'X')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Y')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Y')
       await userEvent.type(form.getByLabelText('Telefon roditelja'), '+381641234567')
       teacherApi.failNext('addParent', new AdminError('PT400', 'a parent needs a phone number'))
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
@@ -381,7 +381,7 @@ describe("the teacher's students", () => {
       const form = await inDialog('Novi roditelj')
       await userEvent.type(form.getByLabelText(EMAIL), 'x@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'X')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Y')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Y')
       await userEvent.type(form.getByLabelText('Telefon roditelja'), '+381641234567')
       teacherApi.failNext('addParent', new AdminError('PT409', 'a student has at most two parents'))
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
@@ -418,15 +418,15 @@ describe("the teacher's students", () => {
         expect(form.getByText('mira.petrovic@example.test')).toBeInTheDocument()
         expect(form.queryByLabelText(/Email/)).not.toBeInTheDocument()
         expect(form.getByLabelText('Ime')).toHaveValue('Mira')
-        expect(form.getByLabelText('Prezime')).toHaveValue('Petrović')
+        expect(form.getByLabelText(/^Prezime/)).toHaveValue('Petrović')
         expect(form.getByLabelText('Broj telefona')).toHaveValue('064 1110 002')
       })
 
       it('renames a parent', async () => {
         const { teacherApi } = renderTeacher(PATH)
         const form = await open()
-        await userEvent.clear(form.getByLabelText('Prezime'))
-        await userEvent.type(form.getByLabelText('Prezime'), 'Petrović-Jović')
+        await userEvent.clear(form.getByLabelText(/^Prezime/))
+        await userEvent.type(form.getByLabelText(/^Prezime/), 'Petrović-Jović')
         await userEvent.click(form.getByRole('button', { name: 'Sačuvaj' }))
 
         expect(teacherApi.renamePerson).toHaveBeenCalledWith('pr-mira', 'Mira', 'Petrović-Jović')
@@ -514,7 +514,7 @@ describe("the teacher's students", () => {
       renderTeacher(PATH)
       const form = await open()
       expect(form.getByLabelText('Ime')).toHaveValue('Ana')
-      expect(form.getByLabelText('Prezime')).toHaveValue('Petrović')
+      expect(form.getByLabelText(/^Prezime/)).toHaveValue('Petrović')
       expect(form.getByLabelText('Email adresa')).toHaveValue('ana.petrovic@example.test')
       expect(form.getByLabelText('Broj telefona (nije obavezan)')).toHaveValue('064 1110 001')
       expect(form.getByLabelText('Škola')).toHaveValue('OŠ Vuk Karadžić')
@@ -585,12 +585,12 @@ describe("the teacher's students", () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    it('requires both names', async () => {
+    it('requires the first name, but not the last', async () => {
       const { teacherApi } = renderTeacher(PATH)
       const form = await open()
-      await userEvent.clear(form.getByLabelText('Prezime'))
+      await userEvent.clear(form.getByLabelText('Ime'))
       await userEvent.click(form.getByRole('button', { name: 'Sačuvaj' }))
-      expect(form.getByRole('alert')).toHaveTextContent('Ime i prezime su obavezni.')
+      expect(form.getByRole('alert')).toHaveTextContent('Ime je obavezno.')
       expect(teacherApi.renamePerson).not.toHaveBeenCalled()
     })
 
@@ -763,7 +763,7 @@ describe("the teacher's students", () => {
     const fill = async (form: Awaited<ReturnType<typeof open>>) => {
       await userEvent.type(form.getByLabelText(EMAIL), 'Neda@Example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Neda')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Marković')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Marković')
       await userEvent.type(form.getByLabelText('Škola'), 'Gimnazija')
       await userEvent.type(form.getByLabelText('Razred'), '2')
     }
@@ -832,7 +832,7 @@ describe("the teacher's students", () => {
       const form = await open()
       await userEvent.type(form.getByLabelText(EMAIL), 'neda@example.test')
       await userEvent.type(form.getByLabelText('Ime'), 'Neda')
-      await userEvent.type(form.getByLabelText('Prezime'), 'Marković')
+      await userEvent.type(form.getByLabelText(/^Prezime/), 'Marković')
       await tick(form)
       await userEvent.click(form.getByRole('button', { name: 'Dodaj' }))
       expect(form.getByRole('alert')).toHaveTextContent('Unesite broj telefona.')

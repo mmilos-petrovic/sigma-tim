@@ -7,6 +7,7 @@ import {
   makePoolRow,
   type FakeEnrolmentState,
 } from '../../test/fakeEnrolmentApi'
+import { personas } from '../../test/fixtures'
 import { createFakeTeacherApi } from '../../test/fakeTeacherApi'
 import { page, renderTeacher } from '../../test/renderTeacher'
 import type { MyCv } from '../teacherApi'
@@ -287,6 +288,36 @@ describe('parents who chose this teacher', () => {
     expect(await form.findByRole('alert')).toHaveTextContent(
       'Dete mora da ima svoju email adresu, različitu od roditeljeve.',
     )
+  })
+})
+
+describe('removing a request', () => {
+  it('is for the administrator only', async () => {
+    await open()
+    expect(screen.queryByRole('button', { name: /^Ukloni prijavu/ })).not.toBeInTheDocument()
+  })
+
+  it('asks first, and then takes the request out of the list', async () => {
+    const enrolmentApi = createFakeEnrolmentApi({ pool: POOL })
+    renderTeacher(PATH, { roles: personas.adminTeacher, enrolmentApi })
+    await page('Neraspoređeni učenici')
+    await screen.findAllByRole('article')
+    expect(screen.getAllByRole('button', { name: /^Ukloni prijavu:/ })).toHaveLength(3)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ukloni prijavu: Neda Marković' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Uklanjanje prijave' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Odustani' }))
+    expect(enrolmentApi.reject).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ukloni prijavu: Neda Marković' }))
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Uklanjanje prijave' })).getByRole('button', {
+        name: 'Ukloni',
+      }),
+    )
+    expect(enrolmentApi.reject).toHaveBeenCalledWith('req-old')
+    expect(await screen.findByText(/Prijava učenika Neda Marković je uklonjena/)).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'Neda Marković' })).not.toBeInTheDocument()
   })
 })
 

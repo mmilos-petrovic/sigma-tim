@@ -78,7 +78,7 @@ export function ProfileForm({
         onChange={setFirstName}
       />
       <Field
-        label="Prezime učenika"
+        label="Prezime učenika (nije obavezno)"
         value={lastName}
         maxLength={PROFILE_LIMITS.name}
         onChange={setLastName}
@@ -105,7 +105,7 @@ export function ProfileForm({
         onChange={setCityPart}
       />
       <label className="field">
-        <span>Kako ide u školi i šta želiš da savladaš (nije obavezno)</span>
+        <span>Reci nešto o sebi. Koja je trenutna ocena, koju ocenu želiš i sl. (nije obavezno).</span>
         <textarea
           spellCheck={false}
           value={situation}

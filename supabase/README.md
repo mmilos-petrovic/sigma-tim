@@ -214,7 +214,7 @@ A notice that gave up is dated: `notifications.failed_at` is set by `fail_notifi
 
 - `admin_notification_health()` (administrators) returns `failed` (gave up, not sent again: the same as the log's `failed`) and `overdue` (due more than ten minutes ago and never tried: the sending job or the function is not running; a notice that is being retried, or held by quiet hours or by the daily email limit, has a time in the future and is not counted).
 - A pg_cron job `alert-failing-notices` (every five minutes) runs `private.alert_failing_notices()`: when three or more notices failed within the last hour (the alert's own failures do not count) it writes one `delivery_alert` notice to every administrator who was not erased, at most once an hour. The kind is `always_email` and ignores quiet hours, so it goes out by push and by email. **It travels through the same function it reports on**, so it cannot announce that the function itself does not run; that case shows only in `overdue` on the administrator's overview.
-- A pg_cron job `purge-old-records` (every night at 03:15 UTC) runs `private.purge_old_records()`: it deletes notices older than a year that are done (sent, or failed for good; a notice that is still to be sent or tried again stays) and the rows of `cron.job_run_details` older than seven days (pg_cron never deletes them itself).
+- A pg_cron job `purge-old-records` (every night at 03:15 UTC) runs `private.purge_old_records()`: it deletes notices older than 30 days that are done (sent, or failed for good; a notice that is still to be sent or tried again stays) and the rows of `cron.job_run_details` older than seven days (pg_cron never deletes them itself).
 
 ## Limits (Phase 8c)
 

@@ -309,7 +309,7 @@ describe('the log', () => {
     expect(await log().findByRole('alert')).toHaveTextContent('Samo obaveštenje koje nije uspelo')
   })
 
-  it('shows older notices a page at a time', async () => {
+  it('shows one page of notices at a time, with a pager', async () => {
     const api = createFakeAdminApi()
     const template = api.state.notificationLog[0]
     api.state.notificationLog = Array.from({ length: NOTIFICATION_PAGE_SIZE + 5 }, (_, index) => ({
@@ -321,19 +321,26 @@ describe('the log', () => {
     await log().findByText(`Primalac ${NOTIFICATION_PAGE_SIZE + 5}`)
     expect(log().getAllByRole('row')).toHaveLength(NOTIFICATION_PAGE_SIZE + 1)
     expect(log().queryByText('Primalac 5')).not.toBeInTheDocument()
+    expect(log().getByText('Strana 1')).toBeInTheDocument()
+    expect(log().getByRole('button', { name: 'Novija' })).toBeDisabled()
 
-    await userEvent.click(log().getByRole('button', { name: 'Prikaži starija' }))
+    await userEvent.click(log().getByRole('button', { name: 'Starija' }))
     expect(await log().findByText('Primalac 5')).toBeInTheDocument()
-    expect(log().getAllByRole('row')).toHaveLength(NOTIFICATION_PAGE_SIZE + 5 + 1)
-    expect(log().getByText('Primalac 1')).toBeInTheDocument()
-    expect(log().queryByRole('button', { name: 'Prikaži starija' })).not.toBeInTheDocument()
+    expect(log().getByText('Strana 2')).toBeInTheDocument()
+    expect(log().getAllByRole('row')).toHaveLength(5 + 1)
+    expect(log().queryByText(`Primalac ${NOTIFICATION_PAGE_SIZE + 5}`)).not.toBeInTheDocument()
+    expect(log().getByRole('button', { name: 'Starija' })).toBeDisabled()
     expect(api.calls.listNotifications).toHaveBeenLastCalledWith({ before: 6, state: null })
+
+    await userEvent.click(log().getByRole('button', { name: 'Novija' }))
+    expect(await log().findByText(`Primalac ${NOTIFICATION_PAGE_SIZE + 5}`)).toBeInTheDocument()
+    expect(log().getByText('Strana 1')).toBeInTheDocument()
   })
 
   it('does not offer more when the log ends exactly on a page that is not full', async () => {
     await open()
     await log().findByText('Pomeren čas')
-    expect(log().queryByRole('button', { name: 'Prikaži starija' })).not.toBeInTheDocument()
+    expect(log().queryByRole('button', { name: 'Starija' })).not.toBeInTheDocument()
   })
 
   it('offers to try again when the log cannot be loaded', async () => {

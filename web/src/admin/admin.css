@@ -66,10 +66,16 @@
   color: var(--muted);
 }
 
+/* A column of panels takes as much of the width as the wide tables do; a table in it takes all of the column. */
 .stack {
   display: grid;
   gap: 1rem;
-  max-width: 56rem;
+  max-width: 90%;
+}
+
+.stack .table,
+.stack .table.table--wide {
+  max-width: 100%;
 }
 
 .panel {
@@ -159,7 +165,7 @@
   border-radius: var(--radius);
 }
 
-/* The list of teachers has many columns: it takes most of the width, not the 64rem of the others. */
+/* A list of many columns takes most of the width, not the 64rem of a table without this class. */
 .table.table--wide {
   max-width: 90%;
 }
@@ -201,6 +207,14 @@
 
 .table td.table__actions .button:last-child {
   margin-right: 0;
+}
+
+/* The pages of a long list: newer, the number of the page, older. */
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
 }
 
 /* The window of the settings of a teacher: a line for each thing the administrator can change, with what it is now. */

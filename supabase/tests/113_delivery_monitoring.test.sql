@@ -149,7 +149,7 @@ select tests.mk('old_sent', 'test', 'ta', 1, true, '400 days');
 select tests.mk('old_failed', 'test', 'ta', 5, false, '400 days', '0 seconds', '399 days');
 select tests.mk('old_queued', 'test', 'ta', 0, false, '400 days');
 select tests.mk('old_retry', 'test', 'ta', 2, false, '400 days', '1 hour');
-select tests.mk('new_sent', 'test', 'ta', 1, true, '364 days');
+select tests.mk('new_sent', 'test', 'ta', 1, true, '29 days');
 select tests.mk('today', 'test', 'ta', 1, true);
 do $$
 begin
@@ -162,7 +162,7 @@ begin
   end if;
 end $$;
 
-select is(private.purge_old_records(), 2, 'a done notice older than a year is deleted: sent, or failed for good');
+select is(private.purge_old_records(), 2, 'a done notice older than 30 days is deleted: sent, or failed for good');
 select is(
   (select array_agg(id order by id) from public.notifications),
   (select array_agg(i order by i) from unnest(array[tests.nid('old_queued'), tests.nid('old_retry'), tests.nid('new_sent'),

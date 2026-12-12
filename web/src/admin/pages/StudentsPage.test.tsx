@@ -11,7 +11,6 @@ const rows = async () => {
   return screen.getAllByRole('row').slice(1) // without the header
 }
 const row = (name: string) => screen.findByRole('row', { name: new RegExp(name) })
-const del = (label: string | RegExp) => screen.findByRole('button', { name: label })
 
 async function open(api = createFakeAdminApi()) {
   renderAdmin(PATH, { api })
@@ -100,89 +99,8 @@ describe('the administrator’s list of students', () => {
   })
 })
 
-describe('deleting a student', () => {
-  it('is offered for each record that has no lesson held, and not for one that has', async () => {
-    await open()
-    expect(await del('Obriši učenika Luka Ilić (Ana Nikolić)')).toBeInTheDocument()
-    expect(await del('Obriši učenika Neda Marković (Bez nastavnika)')).toBeInTheDocument()
-    // Ana has two records: with Ana Nikolić nothing was held, with Marko two lessons were
-    expect(await del('Obriši učenika Ana Petrović (Ana Nikolić)')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Obriši učenika Ana Petrović (Marko Jovanović)' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('names the teacher on the button of a person who has several records, and only then', async () => {
-    await open()
-    expect(await del('Obriši učenika Ana Petrović (Ana Nikolić)')).toHaveTextContent(
-      'Obriši (Ana Nikolić)',
-    )
-    expect(await del('Obriši učenika Luka Ilić (Ana Nikolić)')).toHaveTextContent(/^Obriši$/)
-  })
-
-  it('asks first, and says what is lost and how many lessons are cancelled', async () => {
-    await open()
-    await userEvent.click(await del('Obriši učenika Luka Ilić (Ana Nikolić)'))
-    const dialog = await inDialog('Brisanje učenika')
-    expect(dialog.getByText('Luka Ilić')).toBeInTheDocument()
-    expect(dialog.getByText(/Zakazani časovi koji će biti otkazani/)).toHaveTextContent(': 2')
-  })
-
-  it('names the teacher in the question when the person has several records', async () => {
-    await open()
-    await userEvent.click(await del('Obriši učenika Ana Petrović (Ana Nikolić)'))
-    const dialog = await inDialog('Brisanje učenika')
-    expect(dialog.getByText('Ana Petrović (Ana Nikolić)')).toBeInTheDocument()
-  })
-
-  it('deletes one record and leaves the person with the other', async () => {
-    const api = await open()
-    await userEvent.click(await del('Obriši učenika Ana Petrović (Ana Nikolić)'))
-    await userEvent.click(
-      (await inDialog('Brisanje učenika')).getByRole('button', { name: 'Obriši' }),
-    )
-    expect(api.calls.deleteStudent).toHaveBeenCalledWith('st-ana2')
-    expect(await screen.findByRole('status')).toHaveTextContent('Učenik je obrisan.')
-    await waitFor(async () =>
-      expect(within(await row('Ana Petrović')).getByText('Marko Jovanović')).toBeInTheDocument(),
-    )
-    expect(within(await row('Ana Petrović')).queryByText(/Ana Nikolić/)).not.toBeInTheDocument()
-  })
-
-  it('deletes the last record, and the person leaves the list', async () => {
-    const api = await open()
-    await userEvent.click(await del('Obriši učenika Neda Marković (Bez nastavnika)'))
-    await userEvent.click(
-      (await inDialog('Brisanje učenika')).getByRole('button', { name: 'Obriši' }),
-    )
-    expect(api.calls.deleteStudent).toHaveBeenCalledWith('st-neda')
-    await waitFor(() =>
-      expect(screen.queryByRole('row', { name: /Neda Marković/ })).not.toBeInTheDocument(),
-    )
-  })
-
-  it('changes nothing when the administrator backs out', async () => {
-    const api = await open()
-    await userEvent.click(await del('Obriši učenika Luka Ilić (Ana Nikolić)'))
-    await userEvent.click(
-      (await inDialog('Brisanje učenika')).getByRole('button', { name: 'Odustani' }),
-    )
-    expect(api.calls.deleteStudent).not.toHaveBeenCalled()
-  })
-
-  it('explains it when the database refuses a student who has had a lesson since', async () => {
-    const api = await open()
-    await userEvent.click(await del('Obriši učenika Luka Ilić (Ana Nikolić)'))
-    const dialog = await inDialog('Brisanje učenika')
-    api.failNext(
-      'deleteStudent',
-      new AdminError('PT409', 'a student with a lesson that took place cannot be deleted'),
-    )
-    await userEvent.click(dialog.getByRole('button', { name: 'Obriši' }))
-    expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Učenik ima održan čas i ne može da se obriše.',
-    )
-  })
+describe('removing a student', () => {
+  // there is one button for a student, and it erases the person: the deleting of one record is the teacher's
   describe('erasing a student on request', () => {
     const erase = (name: string) =>
       screen.findByRole('button', { name: `Obriši na zahtev učenika ${name}` })
@@ -191,7 +109,8 @@ describe('deleting a student', () => {
 
     it('is offered for every person, also one with a lesson that took place', async () => {
       await open()
-      expect(await erase('Luka Ilić')).toBeInTheDocument()
+      expect(await erase('Luka Ilić')).toHaveTextContent(/^Obriši$/)
+      expect(screen.getAllByRole('button', { name: /^Obriši/ })).toHaveLength(3)
       expect(await erase('Ana Petrović')).toBeInTheDocument()
       expect(await erase('Neda Marković')).toBeInTheDocument()
     })

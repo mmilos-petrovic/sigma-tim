@@ -242,8 +242,7 @@ export function createFakeTeacherApi(initial: Partial<FakeTeacherState> = {}): F
   const checkPerson = (input: { email?: string; firstName: string; lastName: string }) => {
     if (input.email !== undefined && !EMAIL.test(input.email.trim().toLowerCase()))
       throw new AdminError('PT400', 'invalid email')
-    if (!input.firstName.trim() || !input.lastName.trim())
-      throw new AdminError('PT400', 'first and last name are required')
+    if (!input.firstName.trim()) throw new AdminError('PT400', 'first and last name are required')
   }
 
   const known = (email: string) => {
