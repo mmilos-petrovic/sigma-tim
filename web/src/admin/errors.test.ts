@@ -319,9 +319,7 @@ describe('explainError', () => {
         'Neka vrednost je van dozvoljenih granica.',
       )
       expect(explain('PT404', 'approveEnrolment', 'request not found')).toContain('već obrađena')
-      expect(explain('PT404', 'rejectEnrolment', 'request not found')).toContain(
-        'već obrađena',
-      )
+      expect(explain('PT404', 'rejectEnrolment', 'request not found')).toContain('već obrađena')
       expect(explain('PT409', 'assignEnrolment', 'the profile is not complete yet')).toBe(
         'Profil još nije popunjen, pa nastavnik ne može da se dodeli.',
       )

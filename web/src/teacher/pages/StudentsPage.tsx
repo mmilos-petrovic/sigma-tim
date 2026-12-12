@@ -137,7 +137,12 @@ function AddStudentDialog({ students, onClose, onDone }: DialogProps & { student
         maxLength={254}
       />
       <Field label="Ime" value={firstName} onChange={setFirstName} maxLength={100} />
-      <Field label="Prezime (nije obavezno)" value={lastName} onChange={setLastName} maxLength={100} />
+      <Field
+        label="Prezime (nije obavezno)"
+        value={lastName}
+        onChange={setLastName}
+        maxLength={100}
+      />
       <Field label="Škola" value={school} onChange={setSchool} maxLength={200} />
       <Field label="Razred" value={grade} onChange={setGrade} maxLength={2} />
       <Field
@@ -300,7 +305,12 @@ function EditStudentDialog({
       }}
     >
       <Field label="Ime" value={firstName} onChange={setFirstName} maxLength={100} />
-      <Field label="Prezime (nije obavezno)" value={lastName} onChange={setLastName} maxLength={100} />
+      <Field
+        label="Prezime (nije obavezno)"
+        value={lastName}
+        onChange={setLastName}
+        maxLength={100}
+      />
       <Field label="Email adresa" type="email" value={email} onChange={setEmail} maxLength={254} />
       {emailChanged && (
         <p className="notice notice--locked">

@@ -311,12 +311,17 @@ describe('removing a request', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Ukloni prijavu: Neda Marković' }))
     await userEvent.click(
-      within(await screen.findByRole('dialog', { name: 'Uklanjanje prijave' })).getByRole('button', {
-        name: 'Ukloni',
-      }),
+      within(await screen.findByRole('dialog', { name: 'Uklanjanje prijave' })).getByRole(
+        'button',
+        {
+          name: 'Ukloni',
+        },
+      ),
     )
     expect(enrolmentApi.reject).toHaveBeenCalledWith('req-old')
-    expect(await screen.findByText(/Prijava učenika Neda Marković je uklonjena/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/Prijava učenika Neda Marković je uklonjena/),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Neda Marković' })).not.toBeInTheDocument()
   })
 })

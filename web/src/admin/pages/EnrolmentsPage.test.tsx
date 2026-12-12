@@ -213,7 +213,9 @@ describe('approving and rejecting', () => {
     )
     enrolmentApi.reject.mockRejectedValueOnce(new AdminError('PT404', 'request not found'))
     await userEvent.click(screen.getByRole('button', { name: 'Odbij: Luka Lukić' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Prijava ne postoji ili je već obrađena')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Prijava ne postoji ili je već obrađena',
+    )
   })
 })
 

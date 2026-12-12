@@ -201,7 +201,10 @@ describe('the profile', () => {
     await fillAll()
     await fill('Nastavnik koji ti predaje u školi (nije obavezno)', '  Jelena Marić ')
     await fill('Deo grada (nije obavezno)', '  Centar ')
-    await fill('Reci nešto o sebi. Koja je trenutna ocena, koju ocenu želiš i sl. (nije obavezno).', 'Treba mi pomoć')
+    await fill(
+      'Reci nešto o sebi. Koja je trenutna ocena, koju ocenu želiš i sl. (nije obavezno).',
+      'Treba mi pomoć',
+    )
     await userEvent.click(screen.getByRole('checkbox', { name: /Prihvatam politiku privatnosti/ }))
     await save()
     expect(enrolment.completeProfile).toHaveBeenCalledWith('req-1', {

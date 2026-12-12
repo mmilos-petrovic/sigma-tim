@@ -168,7 +168,9 @@ export function ProfileEditor({
             onChange={(cityPart) => change(person.profileId, { cityPart })}
           />
           <label className="field">
-            <span>Reci nešto o sebi. Koja je trenutna ocena, koju ocenu želiš i sl. (nije obavezno).</span>
+            <span>
+              Reci nešto o sebi. Koja je trenutna ocena, koju ocenu želiš i sl. (nije obavezno).
+            </span>
             <textarea
               spellCheck={false}
               value={person.situation}
